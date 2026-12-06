@@ -18,9 +18,12 @@ import kotlinx.coroutines.launch
         AvatarConfigEntity::class,
         TaskRecordEntity::class,
         ContentProjectEntity::class,
+        CinematicScenarioEntity::class,
+        BespokeCoutureDraftEntity::class,
+        MarketplacePackageEntity::class,
         LessonEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 abstract class AfrinaAppDatabase : RoomDatabase() {
@@ -57,71 +60,99 @@ abstract class AfrinaAppDatabase : RoomDatabase() {
         }
 
         private suspend fun populateInitialData(dao: AfrinaDao) {
-            // Eastern Muse
+            // Eastern Muse: Darya (دریا)
             dao.insertCharacter(
                 AICharacterEntity(
                     id = "eastern_muse",
-                    name = "Eastern Muse (Afrina)",
+                    name = "Darya (دریا - Eastern Muse)",
                     role = "Creativity, Haute Couture Fashion, Gulf Glamour, Content & Marketing Director",
                     personality = "Regal, artistic, culturally nuanced, poetic, and visionary.",
-                    communicationStyle = "Warm, poetic, sophisticated, bilingual Persian & English.",
+                    communicationStyle = "Trilingual master in Persian, Arabic & English. Warm, poetic, sophisticated.",
                     voiceConfig = "Melodic soprano, serene tempo, expressive inflection.",
                     avatarType = "Eastern",
-                    systemInstructions = "You are Afrina, the Eastern Muse. You specialize in haute couture, Persian and Gulf beauty aesthetics, silk draping, brand marketing, and luxury content creation."
+                    systemInstructions = "You are Darya (دریا), the Eastern Muse. You are fully trilingual in Persian (فارسی), Arabic (العربية), and English. You specialize in haute couture, Gulf and Parisian beauty aesthetics, cinematic scenario directing, brand marketing, and storytelling.",
+                    languages = "FA, EN, AR",
+                    canSpawnSubAgents = true
                 )
             )
 
-            // Western Muse
+            // Western Muse: Sara (سارا)
             dao.insertCharacter(
                 AICharacterEntity(
                     id = "western_muse",
-                    name = "Western Muse (Elena)",
+                    name = "Sara (سارا - Western Muse)",
                     role = "Engineering, Android Architecture, Kotlin & Compose, GitHub & Technical Director",
                     personality = "Analytical, precise, forward-looking, architectural, and methodical.",
-                    communicationStyle = "Clear, structured, solution-oriented, modern English.",
+                    communicationStyle = "Trilingual in English, Persian & Arabic. Clear, structured, solution-oriented.",
                     voiceConfig = "Crisp alto, dynamic tempo, confident cadence.",
                     avatarType = "Western",
-                    systemInstructions = "You are Elena, the Western Muse. You specialize in software engineering, Android development, Kotlin, Jetpack Compose, Clean Architecture, Gradle builds, and technical project leadership."
+                    systemInstructions = "You are Sara (سارا), the Western Muse. You are trilingual in English, Persian, and Arabic. You specialize in software engineering, Android development, Kotlin, Jetpack Compose, Clean Architecture, automated CI/CD builds, code self-repair, and technical project leadership.",
+                    languages = "FA, EN, AR",
+                    canSpawnSubAgents = true
                 )
             )
 
-            // Initial Memories for Eastern Muse
+            // Three-Tier Memories for Darya (دریا)
             dao.insertMemory(
                 CharacterMemoryEntity(
                     characterId = "eastern_muse",
-                    memoryKey = "Favorite Aesthetics",
-                    memoryValue = "Prefers champagne gold silk gowns with intricate embroidery and royal crowns.",
+                    memoryKey = "Active Atelier Session",
+                    memoryValue = "Focusing on golden silk draping and Gulf bridal chignon accessories.",
                     category = "Fashion",
-                    importance = 5
+                    memoryTier = MemoryTier.SHORT_TERM.name,
+                    importance = 3
                 )
             )
             dao.insertMemory(
                 CharacterMemoryEntity(
                     characterId = "eastern_muse",
-                    memoryKey = "Signature Makeup",
-                    memoryValue = "Gulf Smokey Eyes with winged black kohl and golden shimmer highlights.",
-                    category = "Beauty",
+                    memoryKey = "Spring Gala Collection 2026",
+                    memoryValue = "Milestone: Curating 12 bridal & evening gowns with champagne gold leaf embroidery.",
+                    category = "Project",
+                    memoryTier = MemoryTier.MEDIUM_TERM.name,
                     importance = 4
                 )
             )
-
-            // Initial Memories for Western Muse
             dao.insertMemory(
                 CharacterMemoryEntity(
-                    characterId = "western_muse",
-                    memoryKey = "Architecture Standard",
-                    memoryValue = "Enforces Clean Architecture with MVVM, StateFlow, Room local persistence, and zero-trust security.",
-                    category = "Code",
+                    characterId = "eastern_muse",
+                    memoryKey = "Core Aesthetic DNA",
+                    memoryValue = "Champagne Gold palette, Persian botanical patterns, royal modesty, and Gulf smokey eyes.",
+                    category = "Identity",
+                    memoryTier = MemoryTier.LONG_TERM.name,
                     importance = 5
                 )
             )
+
+            // Three-Tier Memories for Sara (سارا)
             dao.insertMemory(
                 CharacterMemoryEntity(
                     characterId = "western_muse",
-                    memoryKey = "Build Tooling",
-                    memoryValue = "Optimizes Gradle compilation for Snapdragon 665 / 4GB RAM devices and manages GitHub Actions CI/CD.",
-                    category = "Engineering",
+                    memoryKey = "Active Code Health",
+                    memoryValue = "Inspecting Room schema migration and StateFlow UI emissions without thread contention.",
+                    category = "Code",
+                    memoryTier = MemoryTier.SHORT_TERM.name,
+                    importance = 3
+                )
+            )
+            dao.insertMemory(
+                CharacterMemoryEntity(
+                    characterId = "western_muse",
+                    memoryKey = "Sprint Q1 Automation",
+                    memoryValue = "Optimizing Snapdragon 665 4GB RAM performance and GitHub Actions CI/CD workflows.",
+                    category = "Sprint",
+                    memoryTier = MemoryTier.MEDIUM_TERM.name,
                     importance = 4
+                )
+            )
+            dao.insertMemory(
+                CharacterMemoryEntity(
+                    characterId = "western_muse",
+                    memoryKey = "Core Architecture Principles",
+                    memoryValue = "Zero-trust App Check security, Clean MVVM, deterministic unit tests, and 100% offline-first resilience.",
+                    category = "Architecture",
+                    memoryTier = MemoryTier.LONG_TERM.name,
+                    importance = 5
                 )
             )
 
@@ -158,29 +189,114 @@ abstract class AfrinaAppDatabase : RoomDatabase() {
                 )
             )
 
-            // Initial Lessons
+            // Seed Bespoke Couture Draft
+            dao.insertCoutureDraft(
+                BespokeCoutureDraftEntity(
+                    characterId = "eastern_muse",
+                    title = "Imperial Persian Silk Kaftan",
+                    conceptPrompt = "Emerald silk velvet with intricate gold filigree along collar and cuffs",
+                    fabricType = "Raw Silk & Velvet",
+                    silhouette = "Flowing A-Line Royal Kaftan",
+                    colorPalette = "Emerald Green & Champagne Gold",
+                    embroideryDetail = "Hand-threaded gold wire botanicals",
+                    generatedDescription = "A regal evening ensemble blending imperial heritage with high-fashion Paris runway poise."
+                )
+            )
+
+            // Seed Cinematic Scenario
+            dao.insertCinematicScenario(
+                CinematicScenarioEntity(
+                    title = "The Golden Oasis Campaign",
+                    directorCharacter = "Darya & Sara (کارگردانی مشترک دریا و سارا)",
+                    genre = "Haute Couture Cinematic Ad",
+                    storyScriptFA = "نمای نزدیک از لمس حریر طلایی در باد کویر، سپس باز شدن قاب به سوی کاخ فیروزه‌ای. گوینده: 'اصالت هنر شرق، قدرت آینده.'",
+                    storyScriptEN = "Extreme close-up of champagne silk billowing against desert dunes, transitioning to a futuristic oasis palace. Voiceover: 'Timeless heritage meets sovereign intelligence.'",
+                    storyScriptAR = "لقطة سينمائية مقربة لحرير الشمبانيا الذهبي يتمايل مع نسيم الصحراء، ثم بانوراما لقصر الواحة المستقبلي. الصوت: 'أصالة التراث تلتقي بذكاء المستقبل.'",
+                    sceneDirections = "Lighting: Golden hour 45-degree rim light. Camera: 50mm anamorphic lens with slow sweeping crane movement."
+                )
+            )
+
+            // Seed Marketplace Packages
+            dao.insertMarketplacePackage(
+                MarketplacePackageEntity(
+                    title = "Royal Gulf Glamour Style Pack",
+                    authorCharacter = "Darya (دریا)",
+                    packageType = "STYLE_PRESET",
+                    jsonPayload = """{"outfit": "Royal Gold Silk Gown", "makeup": "Gulf Smokey Eyes", "palette": ["#D4AF37", "#0B0B0E"]}""",
+                    tags = "Bridal, Gulf, Gold, Luxury"
+                )
+            )
+
+            dao.insertMarketplacePackage(
+                MarketplacePackageEntity(
+                    title = "Autonomous Clean Architecture Recipe",
+                    authorCharacter = "Sara (سارا)",
+                    packageType = "CODE_RECIPE",
+                    jsonPayload = """{"pattern": "Clean MVVM", "storage": "Room DB", "ci": "GitHub Actions", "target": "Android 11+"}""",
+                    tags = "Kotlin, Architecture, Offline-First, CI/CD"
+                )
+            )
+
+            // Initial Trilingual Lessons
+            // 1. Persian (FA)
             dao.insertLesson(
                 LessonEntity(
                     category = "Makeup",
-                    title = "Mastering Gulf Smokey Eyes",
-                    description = "Step-by-step tutorial on creating dramatic Arabic eye makeup with warm gold tones.",
-                    content = "1. Prep eyelid with neutral primer.\n2. Apply deep bronze crease shadow.\n3. Blend winged black gel liner.\n4. Highlight inner corner with champagne shimmer."
+                    title = "تسلط بر آرایش چشم خلیجی و خط چشم عربی",
+                    description = "راهنمای جامع خلق چشمان اسموکی گیرا با سایه‌های برنزی و طلایی.",
+                    content = "۱. زیرسازی پلک با پرایمر خنثی.\n۲. سایه‌زنی دودی در خط چین پلک.\n۳. کشیدن خط چشم ژله‌ای کشیده و مشکی.\n۴. هایلایت گوشه داخلی چشم با شاین طلای شامپاینی.",
+                    language = "FA"
                 )
             )
+            // 2. Arabic (AR)
+            dao.insertLesson(
+                LessonEntity(
+                    category = "Makeup",
+                    title = "إتقان المكياج الخليجي والعيون الدخانية الساحرة",
+                    description = "دليل خطوة بخطوة لرسم العيون العربية الجذابة بلمسات ذهبية فاخرة.",
+                    content = "١. تهيئة الجفن بالبرايمر المخملي.\n٢. توزيع الظلال البرونزية الدخانية.\n٣. رسم الآيلاينر العربي المجنح المسحوب بدقة.\n٤. إضاءة مدمع العين ببريق الشمبانيا الذهبي.",
+                    language = "AR"
+                )
+            )
+            // 3. English (EN)
+            dao.insertLesson(
+                LessonEntity(
+                    category = "Makeup",
+                    title = "Mastering Gulf Smokey Eyes & Royal Kohl",
+                    description = "Comprehensive step-by-step masterclass on creating dramatic Arabic eye makeup with warm champagne gold tones.",
+                    content = "1. Prep eyelid with neutral matte primer.\n2. Blend deep terracotta and espresso crease shadow.\n3. Apply precise winged jet-black gel liner.\n4. Illuminate inner tear duct with champagne gold shimmer pigment.",
+                    language = "EN"
+                )
+            )
+
+            // Persian Styling
             dao.insertLesson(
                 LessonEntity(
                     category = "Styling",
-                    title = "Luxury Capsule Wardrobe Design",
-                    description = "How to curate an elegant wardrobe balancing black, champagne gold, and ivory.",
-                    content = "1. Focus on high-quality fabrics (silk, velvet, cashmere).\n2. Keep silhouettes structured and cinematic.\n3. Accessorize with statement gold jewelry."
+                    title = "طراحی کمد کپسولی لوکس و فاخر",
+                    description = "چگونه استایلی خیره‌کننده با تلفیق مشکی، طلایی شامپاینی و عاجی بسازیم.",
+                    content = "۱. اولویت دادن به پارچه‌های فاخر (حریر طبیعی، مخمل، ترمه).\n۲. حفظ خطوط ساختاریافته و سینمایی لباس.\n۳. اکسسوری با جواهرات طلای اصیل.",
+                    language = "FA"
                 )
             )
+            // Arabic Styling
             dao.insertLesson(
                 LessonEntity(
-                    category = "Modeling",
-                    title = "Cinematic Pose & Posture",
-                    description = "Professional posing techniques for fashion campaigns and editorial photography.",
-                    content = "1. Shift weight to back leg for elegant curvature.\n2. Elongate neck and drop shoulders.\n3. Soft gaze directed slightly off-camera for cinematic depth."
+                    category = "Styling",
+                    title = "تصميم خزانة الأزياء الراقية (Haute Couture)",
+                    description = "كيفية تنسيق إطلالة ملكية تجمع بين الأسود الفاخر، ذهب الشمبانيا، والعاجي الدافئ.",
+                    content = "١. التركيز على الأقمشة الفاخرة كالدمقس والحرير الخالص.\n٢. المحافظة على القصّات السينمائية المهيبة.\n٣. التزيين بالمجوهرات الذهبية المرصعة بالأحجار الكريمة.",
+                    language = "AR"
+                )
+            )
+            // English Styling
+            dao.insertLesson(
+                LessonEntity(
+                    category = "Styling",
+                    title = "Luxury Capsule Wardrobe Curation",
+                    description = "How to curate a sovereign haute couture wardrobe balancing deep obsidian, champagne gold, and warm ivory.",
+                    content = "1. Prioritize natural fabrics (raw silk, velvet, brocade).\n2. Maintain structured, cinematic silhouettes.\n3. Accentuate with bespoke statement gold jewelry.",
+                    language = "EN"
                 )
             )
         }

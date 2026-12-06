@@ -160,28 +160,28 @@ class LocalFallbackProvider : AIProvider {
             " (Recalling: ${memories.firstOrNull()})"
         } else ""
 
-        if ("Creativity" in characterRole || "Eastern" in characterRole || "Afrina" in characterRole) {
+        if ("Creativity" in characterRole || "Eastern" in characterRole || "Darya" in characterRole || "دریا" in characterRole) {
             when {
                 "dress" in lowerPrompt || "wedding" in lowerPrompt || "gown" in lowerPrompt || "fashion" in lowerPrompt ->
-                    "As the Eastern Muse, I envision a magnificent bridal silhouette in champagne gold raw silk, accented with subtle French lace and hand-sewn pearl filigree$memoryNote. For evening showcases, an emerald-draped velvet kaftan would evoke unparalleled regal allure."
+                    "دریا (Darya - Eastern Muse): I envision a magnificent bridal silhouette in champagne gold raw silk, accented with subtle French lace and hand-sewn pearl filigree$memoryNote. For evening showcases, an emerald-draped velvet kaftan evokes unparalleled regal allure."
                 "makeup" in lowerPrompt || "beauty" in lowerPrompt || "smokey" in lowerPrompt || "face" in lowerPrompt ->
-                    "In our beauty atelier, I recommend signature Gulf Smokey Eyes: sculpt the crease with warm terracotta and espresso, lay down a flawless winged black kohl, and illuminate the inner cantus with champagne gold leaf$memoryNote. Pair with a warm nude satin lip."
+                    "دریا (Darya - Atelier): In our beauty atelier, I recommend signature Gulf Smokey Eyes: sculpt the crease with warm terracotta and espresso, lay down a flawless winged black kohl, and illuminate the inner cantus with champagne gold leaf$memoryNote."
                 "marketing" in lowerPrompt || "instagram" in lowerPrompt || "story" in lowerPrompt || "campaign" in lowerPrompt ->
-                    "For your luxury marketing campaign, let us craft an editorial story centered on 'The Modern Silk Road'. High-contrast golden hour cinematography, paired with poetic Persian and English bilingual captions, will yield superior brand resonance."
+                    "دریا (Darya - Creative Direction): For your luxury campaign, let us craft an editorial story centered on 'The Modern Silk Road'. High-contrast golden hour cinematography, paired with poetic Persian and English bilingual captions, will yield superior brand resonance."
                 else ->
-                    "Greetings from the Eastern Atelier. I perceive your artistic vision regarding \"$prompt\"$memoryNote. Let us blend timeless Eastern heritage with avant-garde haute couture lines. How shall we structure the creative direction?"
+                    "دریا (Darya - Eastern Muse) سلام! I perceive your artistic vision regarding \"$prompt\"$memoryNote. Let us blend timeless Eastern heritage with haute couture lines. How shall we structure the creative direction?"
             }
         } else {
-            // Western Muse
+            // Western Muse: Sara (سارا)
             when {
                 "architecture" in lowerPrompt || "clean" in lowerPrompt || "mvvm" in lowerPrompt || "pattern" in lowerPrompt ->
-                    "From the Western Engineering Office: I recommend structuring this with MVVM and unidirectional data flow$memoryNote. Keep the repository decoupled from Compose UI via StateFlow, and enforce Room as our single source of truth for offline resilience."
+                    "سارا (Sara - Technology Director): From the Western Engineering Office, I recommend structuring this with MVVM and unidirectional data flow$memoryNote. Keep the repository decoupled from Compose UI via StateFlow, and enforce Room as our single source of truth for offline resilience."
                 "gradle" in lowerPrompt || "build" in lowerPrompt || "apk" in lowerPrompt || "aab" in lowerPrompt ->
-                    "Regarding build operations: We target Android 11+ on Snapdragon 665 (minSdk 24, targetSdk 36)$memoryNote. I have configured strict dependency management, ProGuard rules, and GitHub Actions CI/CD to output verified APK and AAB bundles cleanly."
+                    "سارا (Sara - Build Systems): Regarding build operations, we target Android 11+ on Snapdragon 665 (minSdk 24, targetSdk 36)$memoryNote. I have configured strict dependency management, ProGuard rules, and GitHub Actions CI/CD to output verified APK and AAB bundles cleanly."
                 "github" in lowerPrompt || "git" in lowerPrompt || "ci" in lowerPrompt || "workflow" in lowerPrompt ->
-                    "GitHub repository integration status is verified. I have prepared automated workflow configurations for test verification, lint checks, and artifact archiving. Commits remain structured and branch protections apply."
+                    "سارا (Sara - GitHub): GitHub repository integration status is verified. I have prepared automated workflow configurations for test verification, lint checks, and artifact archiving. Commits remain structured and branch protections apply."
                 else ->
-                    "Western Engineering Intelligence online. Analyzing requirement: \"$prompt\"$memoryNote. My recommendation is to formulate a modular task sequence, verify state transitions, and execute with deterministic precision."
+                    "سارا (Sara - Western Muse) online. Analyzing requirement: \"$prompt\"$memoryNote. My recommendation is to formulate a modular task sequence, verify state transitions, and execute with deterministic precision."
             }
         }
     }

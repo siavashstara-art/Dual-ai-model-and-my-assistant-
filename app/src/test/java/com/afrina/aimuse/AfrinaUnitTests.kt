@@ -15,7 +15,7 @@ class AfrinaUnitTests {
     fun testIndependentCharacterIdentities() {
         val easternMuse = AICharacterEntity(
             id = "eastern_muse",
-            name = "Eastern Muse (Afrina)",
+            name = "Darya (دریا - Eastern Muse)",
             role = "Creative Director",
             personality = "Regal and artistic",
             communicationStyle = "Warm and poetic",
@@ -26,7 +26,7 @@ class AfrinaUnitTests {
 
         val westernMuse = AICharacterEntity(
             id = "western_muse",
-            name = "Western Muse (Elena)",
+            name = "Sara (سارا - Western Muse)",
             role = "Technology Director",
             personality = "Analytical and precise",
             communicationStyle = "Direct and structured",

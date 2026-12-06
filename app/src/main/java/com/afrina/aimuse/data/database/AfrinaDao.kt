@@ -17,8 +17,12 @@ interface AfrinaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCharacter(character: AICharacterEntity)
 
+    // Three-Tier Memory Queries
     @Query("SELECT * FROM character_memories WHERE characterId = :characterId ORDER BY timestamp DESC")
     fun getMemoriesForCharacter(characterId: String): Flow<List<CharacterMemoryEntity>>
+
+    @Query("SELECT * FROM character_memories WHERE characterId = :characterId AND memoryTier = :tier ORDER BY timestamp DESC")
+    fun getMemoriesByTier(characterId: String, tier: String): Flow<List<CharacterMemoryEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMemory(memory: CharacterMemoryEntity)
@@ -59,8 +63,33 @@ interface AfrinaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertContentProject(project: ContentProjectEntity)
 
+    // Bespoke Couture Drafts
+    @Query("SELECT * FROM bespoke_couture_drafts ORDER BY timestamp DESC")
+    fun getAllCoutureDrafts(): Flow<List<BespokeCoutureDraftEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCoutureDraft(draft: BespokeCoutureDraftEntity): Long
+
+    // Cinematic Scenarios & Directing
+    @Query("SELECT * FROM cinematic_scenarios ORDER BY timestamp DESC")
+    fun getAllCinematicScenarios(): Flow<List<CinematicScenarioEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCinematicScenario(scenario: CinematicScenarioEntity): Long
+
+    // Marketplace Packages
+    @Query("SELECT * FROM marketplace_packages ORDER BY timestamp DESC")
+    fun getAllMarketplacePackages(): Flow<List<MarketplacePackageEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMarketplacePackage(pkg: MarketplacePackageEntity): Long
+
+    // Educational Lessons (Trilingual FA / EN / AR)
     @Query("SELECT * FROM lessons")
     fun getAllLessons(): Flow<List<LessonEntity>>
+
+    @Query("SELECT * FROM lessons WHERE language = :lang")
+    fun getLessonsByLanguage(lang: String): Flow<List<LessonEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLesson(lesson: LessonEntity)

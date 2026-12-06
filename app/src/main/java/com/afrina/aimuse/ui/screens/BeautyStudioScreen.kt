@@ -191,6 +191,64 @@ fun BeautyStudioScreen(
                                             size = Size(faceRadius * 2 + 10f, faceRadius + 25f)
                                         )
                                     }
+                                    "Rose Flower" -> {
+                                        // High-fashion Blooming Crimson Rose covering face
+                                        // Emerald foliage leaves
+                                        drawArc(
+                                            color = Color(0xFF2E7D32),
+                                            startAngle = 135f,
+                                            sweepAngle = 90f,
+                                            useCenter = true,
+                                            topLeft = Offset(faceCenter.x - faceRadius - 12f, faceCenter.y + 10f),
+                                            size = Size(32f, 22f)
+                                        )
+                                        drawArc(
+                                            color = Color(0xFF1B5E20),
+                                            startAngle = 315f,
+                                            sweepAngle = 90f,
+                                            useCenter = true,
+                                            topLeft = Offset(faceCenter.x + faceRadius - 18f, faceCenter.y - 20f),
+                                            size = Size(32f, 22f)
+                                        )
+                                        // Outer rose petals (Deep crimson velvet)
+                                        drawCircle(
+                                            color = Color(0xFF880E4F),
+                                            radius = faceRadius * 0.95f,
+                                            center = faceCenter
+                                        )
+                                        // Layered blooming petals
+                                        drawCircle(
+                                            color = Color(0xFFC2185B),
+                                            radius = faceRadius * 0.78f,
+                                            center = Offset(faceCenter.x - 4f, faceCenter.y - 3f)
+                                        )
+                                        drawCircle(
+                                            color = Color(0xFFE91E63),
+                                            radius = faceRadius * 0.60f,
+                                            center = Offset(faceCenter.x + 3f, faceCenter.y + 3f)
+                                        )
+                                        drawCircle(
+                                            color = Color(0xFFFF4081),
+                                            radius = faceRadius * 0.42f,
+                                            center = Offset(faceCenter.x - 2f, faceCenter.y + 1f)
+                                        )
+                                        // Inner swirl
+                                        drawArc(
+                                            color = Color(0xFF880E4F),
+                                            startAngle = 30f,
+                                            sweepAngle = 260f,
+                                            useCenter = false,
+                                            topLeft = Offset(faceCenter.x - 14f, faceCenter.y - 14f),
+                                            size = Size(28f, 28f),
+                                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)
+                                        )
+                                        // Gold pollen center
+                                        drawCircle(
+                                            color = ChampagneGold,
+                                            radius = 7f,
+                                            center = faceCenter
+                                        )
+                                    }
                                 }
                             }
 
@@ -213,18 +271,30 @@ fun BeautyStudioScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Image Privacy & Anonymization Tools", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        Text("Image Privacy & Anonymization Tools (بلر، پیکسل‌گذاری، گل رز، روبنده)", color = ChampagneGold, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf("None", "Blur", "Pixelate", "Gold Veil Covering").forEach { mode ->
+                            listOf("None", "Blur", "Pixelate", "Rose Flower", "Gold Veil Covering").forEach { mode ->
                                 val isSelected = selectedPrivacyMode == mode
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = { selectedPrivacyMode = mode },
-                                    label = { Text(mode, color = if (isSelected) DeepBlack else WarmIvory) },
+                                    label = {
+                                        Text(
+                                            when (mode) {
+                                                "Rose Flower" -> "Rose (گل رز)"
+                                                "Gold Veil Covering" -> "Veil (روبنده)"
+                                                "Blur" -> "Blur (بلر)"
+                                                "Pixelate" -> "Pixel (پیکسل)"
+                                                else -> "None"
+                                            },
+                                            color = if (isSelected) DeepBlack else WarmIvory,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = ChampagneGold
                                     )

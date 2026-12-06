@@ -12,8 +12,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.afrina.aimuse.data.database.MemoryTier
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
 
@@ -26,14 +28,20 @@ fun ConversationHistoryScreen(
     val selectedCharId by viewModel.selectedCharacterId.collectAsState()
     val memories by viewModel.characterMemories.collectAsState()
 
+    var selectedTierFilter by remember { mutableStateOf("ALL") } // "ALL", "SHORT_TERM", "MEDIUM_TERM", "LONG_TERM"
     var newMemoryKey by remember { mutableStateOf("") }
     var newMemoryVal by remember { mutableStateOf("") }
-    var newCategory by remember { mutableStateOf("Preferences") }
+    var newMemoryTier by remember { mutableStateOf(MemoryTier.LONG_TERM) }
+
+    val filteredMemories = remember(memories, selectedTierFilter) {
+        if (selectedTierFilter == "ALL") memories
+        else memories.filter { it.memoryTier == selectedTierFilter }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Long-Term Memory Atelier", color = ChampagneGold) },
+                title = { Text("Three-Tier Cognitive Memory Atelier", color = ChampagneGold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ChampagneGold)
@@ -65,7 +73,7 @@ fun ConversationHistoryScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            "Eastern Muse Memory",
+                            "Darya (دریا) Memories",
                             color = if (selectedCharId == "eastern_muse") DeepBlack else WarmIvory,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold
@@ -80,7 +88,7 @@ fun ConversationHistoryScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            "Western Muse Memory",
+                            "Sara (سارا) Memories",
                             color = if (selectedCharId == "western_muse") DeepBlack else WarmIvory,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold
@@ -89,7 +97,39 @@ fun ConversationHistoryScreen(
                 }
             }
 
-            // Add Memory Card
+            // Three-Tier Filter Tabs
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardDark),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("Cognitive Memory Layer Filter", color = ChampagneGoldLight, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                Pair("ALL", "All Layers"),
+                                Pair("SHORT_TERM", "Short-Term"),
+                                Pair("MEDIUM_TERM", "Medium-Term"),
+                                Pair("LONG_TERM", "Long-Term")
+                            ).forEach { (tierKey, label) ->
+                                val isSelected = selectedTierFilter == tierKey
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { selectedTierFilter = tierKey },
+                                    label = { Text(label, color = if (isSelected) DeepBlack else WarmIvory, style = MaterialTheme.typography.bodySmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Store New Memory Card with Tier Selection
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardDark),
@@ -102,7 +142,7 @@ fun ConversationHistoryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Store New Memory Record",
+                                "Store Memory into Tier Layer",
                                 color = ChampagneGold,
                                 fontWeight = FontWeight.Bold
                             )
@@ -110,10 +150,33 @@ fun ConversationHistoryScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
 
+                        // Tier Radio Selector
+                        Text("Select Target Layer:", color = WarmIvoryMuted, style = MaterialTheme.typography.bodySmall)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                Pair(MemoryTier.SHORT_TERM, "Short-Term (Session)"),
+                                Pair(MemoryTier.MEDIUM_TERM, "Medium-Term (Project)"),
+                                Pair(MemoryTier.LONG_TERM, "Long-Term (Identity)")
+                            ).forEach { (tier, label) ->
+                                val isSelected = newMemoryTier == tier
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { newMemoryTier = tier },
+                                    label = { Text(label, color = if (isSelected) DeepBlack else WarmIvory, style = MaterialTheme.typography.bodySmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+
                         OutlinedTextField(
                             value = newMemoryKey,
                             onValueChange = { newMemoryKey = it },
-                            label = { Text("Memory Topic / Key") },
+                            label = { Text("Memory Topic / Identifier") },
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = ChampagneGold,
@@ -127,7 +190,7 @@ fun ConversationHistoryScreen(
                         OutlinedTextField(
                             value = newMemoryVal,
                             onValueChange = { newMemoryVal = it },
-                            label = { Text("Memory Detail & Context") },
+                            label = { Text("Context & Factual Knowledge") },
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = ChampagneGold,
@@ -145,8 +208,9 @@ fun ConversationHistoryScreen(
                                         charId = selectedCharId,
                                         key = newMemoryKey,
                                         value = newMemoryVal,
-                                        category = newCategory,
-                                        importance = 5
+                                        category = if (selectedCharId == "eastern_muse") "Fashion" else "Architecture",
+                                        tier = newMemoryTier,
+                                        importance = if (newMemoryTier == MemoryTier.LONG_TERM) 5 else 3
                                     )
                                     newMemoryKey = ""
                                     newMemoryVal = ""
@@ -155,7 +219,7 @@ fun ConversationHistoryScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("SAVE TO ISOLATED MEMORY", color = DeepBlack, fontWeight = FontWeight.Bold)
+                            Text("SAVE TO ${newMemoryTier.name.replace('_', ' ')}", color = DeepBlack, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -163,14 +227,20 @@ fun ConversationHistoryScreen(
 
             item {
                 Text(
-                    text = "ACTIVE ROOM MEMORIES (${memories.size})",
+                    text = "ACTIVE ROOM MEMORIES (${filteredMemories.size})",
                     style = MaterialTheme.typography.titleMedium,
                     color = ChampagneGoldLight,
                     fontWeight = FontWeight.Bold
                 )
             }
 
-            items(memories) { memory ->
+            items(filteredMemories) { memory ->
+                val badgeColor = when (memory.memoryTier) {
+                    "SHORT_TERM" -> Color(0xFF3B82F6) // Blue for Short-Term
+                    "MEDIUM_TERM" -> Color(0xFF10B981) // Emerald for Medium-Term
+                    else -> ChampagneGold // Gold for Long-Term
+                }
+
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardDark),
                     modifier = Modifier.fillMaxWidth()
@@ -187,8 +257,12 @@ fun ConversationHistoryScreen(
                                 color = WarmIvory,
                                 fontWeight = FontWeight.Bold
                             )
-                            Badge(containerColor = ChampagneGold) {
-                                Text(memory.category, color = DeepBlack, fontWeight = FontWeight.Bold)
+                            Badge(containerColor = badgeColor) {
+                                Text(
+                                    text = memory.memoryTier.replace('_', ' '),
+                                    color = if (badgeColor == ChampagneGold) DeepBlack else Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
@@ -204,7 +278,7 @@ fun ConversationHistoryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Importance: ★★★★★ (${memory.importance}/5) | User Approved",
+                                text = "Category: ${memory.category} | Importance: ${memory.importance}/5",
                                 color = ChampagneGoldLight,
                                 style = MaterialTheme.typography.bodySmall
                             )

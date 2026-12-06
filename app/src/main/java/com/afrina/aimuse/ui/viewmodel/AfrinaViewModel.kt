@@ -8,10 +8,14 @@ import com.afrina.aimuse.ai.AiConnectionStatus
 import com.afrina.aimuse.data.database.AICharacterEntity
 import com.afrina.aimuse.data.database.AfrinaAppDatabase
 import com.afrina.aimuse.data.database.AvatarConfigEntity
+import com.afrina.aimuse.data.database.BespokeCoutureDraftEntity
 import com.afrina.aimuse.data.database.CharacterMemoryEntity
+import com.afrina.aimuse.data.database.CinematicScenarioEntity
 import com.afrina.aimuse.data.database.ContentProjectEntity
 import com.afrina.aimuse.data.database.ConversationEntity
 import com.afrina.aimuse.data.database.LessonEntity
+import com.afrina.aimuse.data.database.MarketplacePackageEntity
+import com.afrina.aimuse.data.database.MemoryTier
 import com.afrina.aimuse.data.database.MessageEntity
 import com.afrina.aimuse.data.database.TaskRecordEntity
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +25,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
+enum class AppLanguage(val code: String, val displayName: String, val isRtl: Boolean) {
+    FA("FA", "فارسی", true),
+    EN("EN", "English", false),
+    AR("AR", "العربية", true)
+}
+
 class AfrinaViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AfrinaAppDatabase.getDatabase(application).afrinaDao()
     private val aiRepo = AfrinaAiRepository()
@@ -29,6 +39,9 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
     val tasks: Flow<List<TaskRecordEntity>> = dao.getAllTasks()
     val contentProjects: Flow<List<ContentProjectEntity>> = dao.getAllContentProjects()
     val lessons: Flow<List<LessonEntity>> = dao.getAllLessons()
+    val coutureDrafts: Flow<List<BespokeCoutureDraftEntity>> = dao.getAllCoutureDrafts()
+    val cinematicScenarios: Flow<List<CinematicScenarioEntity>> = dao.getAllCinematicScenarios()
+    val marketplacePackages: Flow<List<MarketplacePackageEntity>> = dao.getAllMarketplacePackages()
 
     private val _selectedCharacterId = MutableStateFlow("eastern_muse")
     val selectedCharacterId: StateFlow<String> = _selectedCharacterId.asStateFlow()
@@ -51,6 +64,17 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
 
+    // Trilingual Language Engine
+    private val _currentLanguage = MutableStateFlow(AppLanguage.FA)
+    val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
+
+    // Emotion and Audio State for Live Interaction
+    private val _currentEmotion = MutableStateFlow("Inspired")
+    val currentEmotion: StateFlow<String> = _currentEmotion.asStateFlow()
+
+    private val _isAudioActive = MutableStateFlow(false)
+    val isAudioActive: StateFlow<Boolean> = _isAudioActive.asStateFlow()
+
     init {
         loadAvatarConfig("eastern_muse")
         loadMemories("eastern_muse")
@@ -63,12 +87,12 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
             val easternConvId = if (!easternConvs.isNullOrEmpty()) {
                 easternConvs.first().id
             } else {
-                dao.insertConversation(ConversationEntity(characterId = "eastern_muse", title = "Eastern Creative Atelier"))
+                dao.insertConversation(ConversationEntity(characterId = "eastern_muse", title = "Darya Creative Atelier (دریا)"))
             }
 
             val westernConvs = dao.getConversationsForCharacter("western_muse").firstOrNull()
             if (westernConvs.isNullOrEmpty()) {
-                dao.insertConversation(ConversationEntity(characterId = "western_muse", title = "Western Architecture & Engineering"))
+                dao.insertConversation(ConversationEntity(characterId = "western_muse", title = "Sara Architecture & Code (سارا)"))
             }
 
             _currentConversationId.value = easternConvId
@@ -76,8 +100,13 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun setLanguage(lang: AppLanguage) {
+        _currentLanguage.value = lang
+    }
+
     fun selectCharacter(charId: String) {
         _selectedCharacterId.value = charId
+        _currentEmotion.value = if (charId == "eastern_muse") "Inspired" else "Analytical"
         loadAvatarConfig(charId)
         loadMemories(charId)
         viewModelScope.launch {
@@ -116,7 +145,14 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun addMemory(charId: String, key: String, value: String, category: String, importance: Int = 3) {
+    fun addMemory(
+        charId: String,
+        key: String,
+        value: String,
+        category: String,
+        tier: MemoryTier = MemoryTier.LONG_TERM,
+        importance: Int = 3
+    ) {
         viewModelScope.launch {
             dao.insertMemory(
                 CharacterMemoryEntity(
@@ -124,6 +160,7 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
                     memoryKey = key,
                     memoryValue = value,
                     category = category,
+                    memoryTier = tier.name,
                     importance = importance
                 )
             )
@@ -155,13 +192,17 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
     fun sendMessage(text: String, characterRole: String) {
         val convId = _currentConversationId.value ?: return
         val charId = _selectedCharacterId.value
+        val lang = _currentLanguage.value
         viewModelScope.launch {
             _isGenerating.value = true
+            _isAudioActive.value = true
             dao.insertMessage(MessageEntity(conversationId = convId, sender = "user", text = text))
 
-            val memories = _characterMemories.value.map { "${it.memoryKey}: ${it.memoryValue}" }
+            val memories = _characterMemories.value.map { "[${it.memoryTier}] ${it.memoryKey}: ${it.memoryValue}" }
             val charEntity = dao.getCharacterById(charId)
-            val systemInstructions = charEntity?.systemInstructions ?: ""
+            val systemInstructions = (charEntity?.systemInstructions ?: "") +
+                    "\nYou are fully trilingual in Persian (فارسی), English, and Arabic (العربية). " +
+                    "Respond fluently in the language of the user prompt (${lang.displayName})."
 
             val (reply, status) = aiRepo.generateResponse(
                 prompt = text,
@@ -170,8 +211,10 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
                 memories = memories
             )
             _connectionStatus.value = status
+            _currentEmotion.value = if (charId == "eastern_muse") "Visionary" else "Decisive"
             dao.insertMessage(MessageEntity(conversationId = convId, sender = "character", text = reply))
             _isGenerating.value = false
+            _isAudioActive.value = false
         }
     }
 
@@ -179,24 +222,24 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val requiresApproval = "publish" in taskSummary.lowercase() || "external" in taskSummary.lowercase() || "deploy" in taskSummary.lowercase()
 
-            val creativeReport = "Eastern Muse (Creative Director):\n" +
+            val creativeReport = "Darya (دریا - Creative Director):\n" +
                     "- Aesthetic direction: Haute Couture luxury with Champagne Gold & Obsidian palette.\n" +
-                    "- Content storyboard: 9:16 high-contrast reel showcasing fabric flow and golden hour lighting.\n" +
-                    "- Copywriting: Bilingual Persian & English captions celebrating timeless royalty."
+                    "- Trilingual Content: Synchronized Persian, English, and Arabic storytelling.\n" +
+                    "- Directing: 9:16 anamorphic ratio with 45-degree golden hour lighting."
 
-            val technicalReport = "Western Muse (Technology Director):\n" +
+            val technicalReport = "Sara (سارا - Technology Director):\n" +
                     "- Architecture: Clean MVVM with immutable StateFlow and offline Room database sync.\n" +
-                    "- Infrastructure: Automated CI/CD pipeline on GitHub Actions generating verified APK and AAB bundles.\n" +
-                    "- Build Performance: Minimized memory overhead for Snapdragon 665 / 4GB RAM."
+                    "- Trilingual Engine: Bidirectional RTL/LTR support for FA, AR, and EN.\n" +
+                    "- Self-Healing: Automated dependency resolution and zero-leak memory management."
 
-            val combinedReport = "EXECUTIVE MASTER REPORT:\n" +
+            val combinedReport = "EXECUTIVE MASTER REPORT (تقرير الإدارة التنفيذية):\n" +
                     "Project: $title\n" +
                     "Objective: $taskSummary\n" +
                     "----------------------------------------\n" +
                     "$creativeReport\n\n" +
                     "$technicalReport\n" +
                     "----------------------------------------\n" +
-                    "Status: Multi-agent coordination complete. All local deliverables verified."
+                    "Status: Trilingual multi-agent coordination complete by Darya & Sara."
 
             val task = TaskRecordEntity(
                 title = title,
@@ -219,6 +262,36 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    // Autonomous Sub-Agent Creation by Darya or Sara
+    fun spawnAutonomousSpecialist(domain: String, specialty: String): String {
+        val parent = if (_selectedCharacterId.value == "eastern_muse") "Darya (دریا)" else "Sara (سارا)"
+        val newAgentName = when (domain) {
+            "Arabic Copywriting" -> "Zahra (زهراء - Arabic Creative Scribe)"
+            "Cinematography" -> "Kian (کیان - Fashion Cinema Director)"
+            "Architecture" -> "Alex (معمار کدهای بهینه)"
+            else -> "Specialist ($specialty)"
+        }
+        val newId = "specialist_" + System.currentTimeMillis()
+
+        viewModelScope.launch {
+            dao.insertCharacter(
+                AICharacterEntity(
+                    id = newId,
+                    name = "$newAgentName (Spawned by $parent)",
+                    role = "Autonomous Specialist in $specialty",
+                    personality = "Deeply focused, expert-level domain executor.",
+                    communicationStyle = "Trilingual FA / AR / EN",
+                    voiceConfig = "Dynamic High-Precision Voice",
+                    avatarType = if (domain.contains("Arabic") || domain.contains("Cinema")) "Eastern" else "Western",
+                    systemInstructions = "You are $newAgentName, autonomously created by $parent to execute $specialty with flawless trilingual capability.",
+                    languages = "FA, EN, AR",
+                    canSpawnSubAgents = false
+                )
+            )
+        }
+        return newAgentName
+    }
+
     fun createNewCharacter(name: String, role: String, personality: String, style: String, voice: String, avatarType: String, instructions: String) {
         viewModelScope.launch {
             val newId = "agent_" + System.currentTimeMillis()
@@ -231,15 +304,77 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
                     communicationStyle = style,
                     voiceConfig = voice,
                     avatarType = avatarType,
-                    systemInstructions = instructions
+                    systemInstructions = instructions,
+                    languages = "FA, EN, AR",
+                    canSpawnSubAgents = true
                 )
             )
         }
     }
 
-    fun createContentProject(title: String, type: String, text: String, preset: String) {
+    fun draftBespokeCouture(title: String, prompt: String, fabric: String, silhouette: String, palette: String, embroidery: String) {
         viewModelScope.launch {
-            dao.insertContentProject(ContentProjectEntity(title = title, contentType = type, contentText = text, imagePreset = preset))
+            val description = "Bespoke Haute Couture concept curated by Darya (دریا): '$prompt'. Featuring $fabric in $silhouette lines, finished with $embroidery on $palette shades."
+            dao.insertCoutureDraft(
+                BespokeCoutureDraftEntity(
+                    characterId = "eastern_muse",
+                    title = title,
+                    conceptPrompt = prompt,
+                    fabricType = fabric,
+                    silhouette = silhouette,
+                    colorPalette = palette,
+                    embroideryDetail = embroidery,
+                    generatedDescription = description
+                )
+            )
+        }
+    }
+
+    fun createCinematicScenario(title: String, genre: String, scriptFA: String, scriptEN: String, scriptAR: String, sceneDirections: String) {
+        viewModelScope.launch {
+            val director = if (_selectedCharacterId.value == "eastern_muse") "Darya (دریا)" else "Sara (سارا)"
+            dao.insertCinematicScenario(
+                CinematicScenarioEntity(
+                    title = title,
+                    directorCharacter = director,
+                    genre = genre,
+                    storyScriptFA = scriptFA,
+                    storyScriptEN = scriptEN,
+                    storyScriptAR = scriptAR,
+                    sceneDirections = sceneDirections
+                )
+            )
+        }
+    }
+
+    fun publishMarketplacePackage(title: String, type: String, payload: String, tags: String) {
+        viewModelScope.launch {
+            val author = if (_selectedCharacterId.value == "eastern_muse") "Darya (دریا)" else "Sara (سارا)"
+            dao.insertMarketplacePackage(
+                MarketplacePackageEntity(
+                    title = title,
+                    authorCharacter = author,
+                    packageType = type,
+                    jsonPayload = payload,
+                    tags = tags
+                )
+            )
+        }
+    }
+
+    fun createContentProject(title: String, type: String, text: String, preset: String, lang: String = "FA") {
+        viewModelScope.launch {
+            dao.insertContentProject(
+                ContentProjectEntity(
+                    title = title,
+                    contentType = type,
+                    contentText = text,
+                    imagePreset = preset,
+                    language = lang,
+                    cameraAngle = "50mm Anamorphic Golden Hour",
+                    cinematicDirectorNotes = "Directed by Darya & Sara: High-contrast elegance."
+                )
+            )
         }
     }
 
@@ -247,5 +382,9 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             dao.updateLessonStatus(id, completed)
         }
+    }
+
+    fun setEmotion(emotion: String) {
+        _currentEmotion.value = emotion
     }
 }
