@@ -1,0 +1,6 @@
+{
+  "name": "Afrina AI Muse",
+  "description": "Dual-character AI companion studio featuring Eastern and Western Muses, customizable full-body avatars, local task coordination, and offline-first Room persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
