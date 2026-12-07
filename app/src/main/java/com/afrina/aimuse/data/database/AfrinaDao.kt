@@ -126,4 +126,14 @@ interface AfrinaDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBridalPreview(preview: BridalPreviewEntity): Long
+
+    // Salon Financial Ledger (Commission, Material, Debtor/Creditor)
+    @Query("SELECT * FROM salon_financial_ledger ORDER BY createdAt DESC")
+    fun getAllFinancialLedgerEntries(): Flow<List<SalonFinancialLedgerEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFinancialLedgerEntry(entry: SalonFinancialLedgerEntity): Long
+
+    @Query("DELETE FROM salon_financial_ledger WHERE id = :id")
+    suspend fun deleteFinancialLedgerEntry(id: Long)
 }

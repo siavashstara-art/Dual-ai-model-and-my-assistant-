@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.platform.LocalContext
 import com.afrina.aimuse.R
 import com.afrina.aimuse.model.AppEditionConfig
 import com.afrina.aimuse.model.AppEditionMode
@@ -114,6 +116,23 @@ fun DashboardScreen(
         }
     }
 
+    val context = LocalContext.current
+    var ttsEngine by remember { mutableStateOf<android.speech.tts.TextToSpeech?>(null) }
+
+    DisposableEffect(context) {
+        val tts = android.speech.tts.TextToSpeech(context) { status ->
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                ttsEngine?.setLanguage(java.util.Locale("fa", "IR"))
+                ttsEngine?.speak("با سلام! من دریا هستم. به استودیوی هوشمند آفرینا خوش آمدید. آماده‌ام تا اوامر شما را اجرا کنم.", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "welcome_tts")
+            }
+        }
+        ttsEngine = tts
+        onDispose {
+            tts.stop()
+            tts.shutdown()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -162,6 +181,18 @@ fun DashboardScreen(
                 }
             )
         },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { onNavigate(Screen.Voice.route) },
+                containerColor = ChampagneGold,
+                contentColor = DeepBlack,
+                modifier = Modifier.testTag("fab_instant_call")
+            ) {
+                Icon(Icons.Default.VideoCall, contentDescription = "تماس زنده")
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("تماس زنده با دریا و سارا", fontWeight = FontWeight.Bold)
+            }
+        },
         containerColor = DeepBlack
     ) { padding ->
         LazyColumn(
@@ -171,7 +202,74 @@ fun DashboardScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Full-Body Showcase of Both Models (Darya & Sara) right at the top of Home Screen
+            // Immediate Greeting & Video Call Avatar Invitation Banner
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardDark),
+                    border = BorderStroke(1.5.dp, ChampagneGold),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("welcome_voice_call_banner")
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_darya_portrait),
+                                contentDescription = "دریا",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(60.dp)
+                                    .clip(CircleShape)
+                                    .border(2.dp, ChampagneGold, CircleShape)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "دریا: «سلام! آماده‌ام تا اوامر شما را اجرا کنم»",
+                                    color = ChampagneGold,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "همین حالا مستقیم با من یا سارا صحبت کن:",
+                                    color = WarmIvory,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    viewModel.selectCharacter("eastern_muse")
+                                    onNavigate(Screen.Voice.route)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.VideoCall, contentDescription = null, tint = DeepBlack, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("تماس زنده با دریا 👗", color = DeepBlack, fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.selectCharacter("western_muse")
+                                    onNavigate(Screen.Voice.route)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.VideoCall, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("تماس با سارا 💻", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Full-Body Showcase of Both Models (Darya & Sara) right below
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardDark),
@@ -479,24 +577,47 @@ fun DashboardScreen(
                 }
             }
 
+
+
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ModuleButton(
-                        title = "پروفایل شخصیت‌ها",
-                        subtitle = "مشخصات دریا و سارا",
-                        icon = Icons.Default.Badge,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.CharacterProfile.route) }
-
-                    ModuleButton(
                         title = "کد، گیت‌هاب و سفارش",
                         subtitle = if (editionConfig.editionMode == AppEditionMode.MASTER) "ساخت نسخه مشتری + کدنویسی" else "کدنویسی پروژه‌ها و شبکه‌ها",
                         icon = Icons.Default.Share,
                         modifier = Modifier.weight(1f)
                     ) { onNavigate(Screen.Integrations.route) }
+
+                    ModuleButton(
+                        title = "مشتری‌برگردان آرایشگاه",
+                        subtitle = "باشگاه مشتریان و یادآوری",
+                        icon = Icons.Default.CardMembership,
+                        modifier = Modifier.weight(1f)
+                    ) { onNavigate(Screen.SalonCrm.route) }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ModuleButton(
+                        title = "سلف‌مدلینگ خانگی",
+                        subtitle = "پیکسل، بلور، تغییر پوست و اندام",
+                        icon = Icons.Default.Security,
+                        modifier = Modifier.weight(1f)
+                    ) { onNavigate(Screen.SelfModeling.route) }
+
+                    ModuleButton(
+                        title = "دفتر مالی و پورسانت",
+                        subtitle = "درآمد، متریال و بدهکار/طلبکار",
+                        icon = Icons.Default.AccountBalanceWallet,
+                        modifier = Modifier.weight(1f)
+                    ) { onNavigate(Screen.SalonLedger.route) }
                 }
             }
         }

@@ -24,9 +24,10 @@ import kotlinx.coroutines.launch
         LessonEntity::class,
         SalonDirectoryEntity::class,
         SalonClientEntity::class,
-        BridalPreviewEntity::class
+        BridalPreviewEntity::class,
+        SalonFinancialLedgerEntity::class
     ],
-    version = 6,
+    version = 8,
     exportSchema = false
 )
 abstract class AfrinaAppDatabase : RoomDatabase() {
@@ -463,7 +464,11 @@ abstract class AfrinaAppDatabase : RoomDatabase() {
                     returnCycleDays = 30,
                     visitCount = 4,
                     loyaltyPoints = 480,
-                    notes = "علاقه‌مند به رنگ گرم شامپاینی و میکاپ خلیجی"
+                    notes = "علاقه‌مند به رنگ گرم شامپاینی و میکاپ خلیجی",
+                    referrerName = "سالن شبنم نظیف (معرف VIP)",
+                    satisfactionScore = 5,
+                    customerFeedback = "دقت فوق‌العاده در براشینگ و ماندگاری رنگ مو، پیشنهاد: خدمات پذیرایی در سالن",
+                    returnProbabilityPercent = 92
                 )
             )
             dao.insertSalonClient(
@@ -477,7 +482,11 @@ abstract class AfrinaAppDatabase : RoomDatabase() {
                     returnCycleDays = 20,
                     visitCount = 6,
                     loyaltyPoints = 650,
-                    notes = "مشتری وفادار ماهیانه فید و پاکسازی پوست"
+                    notes = "مشتری وفادار ماهیانه فید و پاکسازی پوست",
+                    referrerName = "حمید بخشی (پیرایش زعفرانیه)",
+                    satisfactionScore = 5,
+                    customerFeedback = "بسیار حرفه‌ای و آنتایم؛ بدون معطلی کار انجام شد",
+                    returnProbabilityPercent = 96
                 )
             )
             dao.insertSalonClient(
@@ -491,7 +500,33 @@ abstract class AfrinaAppDatabase : RoomDatabase() {
                     returnCycleDays = 21,
                     visitCount = 2,
                     loyaltyPoints = 220,
-                    notes = "زمان ترمیم بعدی هفته آینده است"
+                    notes = "زمان ترمیم بعدی هفته آینده است",
+                    referrerName = "مونا یزدانی",
+                    satisfactionScore = 4,
+                    customerFeedback = "کاشت مژه خیلی ظریف بود، مژه‌ها سبک بودند",
+                    returnProbabilityPercent = 88
+                )
+            )
+
+            // Seed Initial Financial Ledger Entry
+            dao.insertFinancialLedgerEntry(
+                SalonFinancialLedgerEntity(
+                    clientName = "مهسا کریمی",
+                    serviceName = "میکاپ VIP و شینیون عروس",
+                    stylistName = "دریا",
+                    clientSource = "مشتری سالن",
+                    totalRevenueToman = 8500000L,
+                    materialCostToman = 1200000L,
+                    stylistCommissionPercent = 45,
+                    discountToman = 500000L,
+                    bonusToman = 300000L,
+                    paidToStylistToman = 3500000L,
+                    isDebtor = false,
+                    debtCreditAmountToman = 0L,
+                    notes = "تسویه نقدی و رضایت کامل عروس",
+                    referrerName = "خانم رحیمی (آتلیه فرشته)",
+                    satisfactionScore = 5,
+                    customerFeedback = "فوق‌العاده عالی و ماندگار در طول جشن"
                 )
             )
         }

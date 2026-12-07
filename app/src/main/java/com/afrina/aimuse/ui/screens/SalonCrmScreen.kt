@@ -3,6 +3,7 @@ package com.afrina.aimuse.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -51,6 +52,13 @@ fun SalonCrmScreen(
         }
     }
 
+    val avgSatisfaction = remember(clients) {
+        if (clients.isNotEmpty()) String.format("%.1f", clients.map { it.satisfactionScore }.average()) else "5.0"
+    }
+    val avgReturnRate = remember(clients) {
+        if (clients.isNotEmpty()) (clients.map { it.returnProbabilityPercent }.average()).toInt() else 85
+    }
+
     if (showAddClientDialog) {
         AddSalonClientDialog(
             onDismiss = { showAddClientDialog = false },
@@ -66,9 +74,9 @@ fun SalonCrmScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("مشتری‌برگردان و باشگاه مشتریان", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        Text("مشتری‌برگردان، رضایت و باشگاه مشتریان", color = ChampagneGold, fontWeight = FontWeight.Bold)
                         Text(
-                            text = if (editionConfig.hasSalonBranding) editionConfig.clientStudioTitle else "سیستم بازگشت مشتری و امتیاز وفاداری سالن",
+                            text = if (editionConfig.hasSalonBranding) editionConfig.clientStudioTitle else "سیستم هوشمند نرخ بازگشت، معرف و رضایت‌سنجی",
                             color = WarmIvoryMuted,
                             style = MaterialTheme.typography.labelSmall
                         )
@@ -94,7 +102,7 @@ fun SalonCrmScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 Card(
@@ -104,9 +112,9 @@ fun SalonCrmScreen(
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text("کل مشتریان ثبت‌شده: ${clients.size}", color = WarmIvory, fontWeight = FontWeight.Bold)
+                                Text("کل مشتریان ثبت‌شده: ${clients.size} نفر", color = WarmIvory, fontWeight = FontWeight.Bold)
                                 Text(
-                                    "مشتریان نیازمند یادآوری و بازگشت: $overdueCount نفر",
+                                    "مشتریان نیازمند بازگشت: $overdueCount نفر",
                                     color = if (overdueCount > 0) Color(0xFFF59E0B) else Color(0xFF4ADE80),
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -114,15 +122,58 @@ fun SalonCrmScreen(
                             FilterChip(
                                 selected = filterOverdueOnly,
                                 onClick = { filterOverdueOnly = !filterOverdueOnly },
-                                label = { Text("فقط مشتریان غایب ($overdueCount)", color = if (filterOverdueOnly) DeepBlack else WarmIvory) },
+                                label = { Text("فقط غایبان ($overdueCount)", color = if (filterOverdueOnly) DeepBlack else WarmIvory) },
                                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
                             )
+                        }
+
+                        // Analytics Bar: Average Return Rate & Satisfaction
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                color = SurfaceDark,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).padding(end = 4.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(Icons.Default.TrendingUp, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(18.dp))
+                                    Column {
+                                        Text("نرخ بازگشت کل", color = WarmIvoryMuted, style = MaterialTheme.typography.labelSmall)
+                                        Text("$avgReturnRate٪", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+
+                            Surface(
+                                color = SurfaceDark,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).padding(start = 4.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(Icons.Default.Star, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
+                                    Column {
+                                        Text("میانگین رضایت", color = WarmIvoryMuted, style = MaterialTheme.typography.labelSmall)
+                                        Text("$avgSatisfaction از ۵", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
                         }
 
                         OutlinedTextField(
                             value = activeCampaignOffer,
                             onValueChange = { activeCampaignOffer = it },
-                            label = { Text("پیشنهاد تشویقی مشتری‌برگردان (تخفیف / هدیه / ترمیم)") },
+                            label = { Text("پیشنهاد تشویقی کمپین مشتری‌برگردان") },
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = ChampagneGold,
@@ -151,24 +202,82 @@ fun SalonCrmScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("${client.fullName} (${client.gender})", color = ChampagneGold, fontWeight = FontWeight.Bold)
-                                Text("آخرین خدمت: ${client.lastService}", color = WarmIvory, style = MaterialTheme.typography.bodySmall)
+                                Text("خدمت: ${client.lastService}", color = WarmIvory, style = MaterialTheme.typography.bodySmall)
                                 Text(
                                     "$daysAgo روز از آخرین مراجعه گذشته (سیکل هر ${client.returnCycleDays} روز) • امتیاز: ${client.loyaltyPoints}",
                                     color = if (isOverdue) Color(0xFFF59E0B) else Color(0xFF4ADE80),
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Surface(
+                                    color = if (client.loyaltyPoints >= 500) ChampagneGold else SurfaceDark,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = if (client.loyaltyPoints >= 500) "VIP طلایی" else "${client.visitCount} مراجعه",
+                                        color = if (client.loyaltyPoints >= 500) DeepBlack else ChampagneGoldLight,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                                Surface(
+                                    color = if (client.returnProbabilityPercent >= 80) Color(0xFF15803D).copy(alpha = 0.3f) else Color(0xFFB45309).copy(alpha = 0.3f),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "بازگشت: ${client.returnProbabilityPercent}٪",
+                                        color = if (client.returnProbabilityPercent >= 80) Color(0xFF4ADE80) else Color(0xFFF59E0B),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Satisfaction Rating Stars & Referrer
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("رضایت: ", color = WarmIvoryMuted, style = MaterialTheme.typography.labelSmall)
+                                repeat(client.satisfactionScore) {
+                                    Icon(Icons.Default.Star, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(16.dp))
+                                }
+                                repeat(5 - client.satisfactionScore) {
+                                    Icon(Icons.Default.StarBorder, contentDescription = null, tint = WarmIvoryMuted, modifier = Modifier.size(16.dp))
+                                }
+                            }
+
+                            if (client.referrerName.isNotBlank()) {
+                                Text("معرف: ${client.referrerName}", color = ChampagneGoldLight, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+
+                        // Customer Feedback & Suggestions Box
+                        if (client.customerFeedback.isNotBlank()) {
                             Surface(
-                                color = if (client.loyaltyPoints >= 500) ChampagneGold else SurfaceDark,
-                                shape = RoundedCornerShape(8.dp)
+                                color = SurfaceDark,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(0.5.dp, ChampagneGold.copy(alpha = 0.3f)),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = if (client.loyaltyPoints >= 500) "VIP طلایی" else "${client.visitCount} مراجعه",
-                                    color = if (client.loyaltyPoints >= 500) DeepBlack else ChampagneGoldLight,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
+                                Row(
+                                    modifier = Modifier.padding(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.RateReview, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(16.dp))
+                                    Text(
+                                        text = "پیشنهاد/انتقاد مشتری: ${client.customerFeedback}",
+                                        color = WarmIvory,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                             }
                         }
 
@@ -269,23 +378,79 @@ private fun AddSalonClientDialog(
     var service by remember { mutableStateOf("") }
     var cycleDays by remember { mutableStateOf("30") }
     var notes by remember { mutableStateOf("") }
+    var referrerName by remember { mutableStateOf("") }
+    var satisfactionScore by remember { mutableIntStateOf(5) }
+    var customerFeedback by remember { mutableStateOf("") }
+    var returnProbabilityPercent by remember { mutableIntStateOf(88) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SurfaceDark,
-        title = { Text("ثبت مشتری جدید در باشگاه آرایشگاه", color = ChampagneGold) },
+        title = { Text("ثبت مشتری، معرف و رضایت‌سنجی", color = ChampagneGold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("خانم", "آقا").forEach { g ->
-                        FilterChip(selected = gender == g, onClick = { gender = g }, label = { Text(g) })
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 420.dp)) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("خانم", "آقا").forEach { g ->
+                            FilterChip(selected = gender == g, onClick = { gender = g }, label = { Text(g) })
+                        }
                     }
                 }
-                OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("نام و نام خانوادگی") }, singleLine = true)
-                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("شماره موبایل") }, singleLine = true)
-                OutlinedTextField(value = service, onValueChange = { service = it }, label = { Text("خدمت انجام‌شده (رنگ مو، فید، میکاپ...)") }, singleLine = true)
-                OutlinedTextField(value = cycleDays, onValueChange = { cycleDays = it.filter(Char::isDigit) }, label = { Text("سیکل یادآوری بازگشت (مثلاً ۳۰ روز)") }, singleLine = true)
-                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("توضیحات فرمول رنگ / مدل") }, singleLine = true)
+                item { OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("نام و نام خانوادگی") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                item { OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("شماره موبایل") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                item { OutlinedTextField(value = service, onValueChange = { service = it }, label = { Text("خدمت انجام‌شده (رنگ مو، فید، میکاپ...)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                item { OutlinedTextField(value = referrerName, onValueChange = { referrerName = it }, label = { Text("نام معرف (مشتری دیگر، همکار یا آتلیه)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+
+                item {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text("میزان رضایت مشتری:", color = WarmIvory, style = MaterialTheme.typography.bodySmall)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (1..5).forEach { star ->
+                                Icon(
+                                    imageVector = if (star <= satisfactionScore) Icons.Default.Star else Icons.Default.StarBorder,
+                                    contentDescription = "$star ستاره",
+                                    tint = if (star <= satisfactionScore) ChampagneGold else WarmIvoryMuted,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clickable { satisfactionScore = star }
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("$satisfactionScore از ۵", color = ChampagneGoldLight, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                item {
+                    OutlinedTextField(
+                        value = customerFeedback,
+                        onValueChange = { customerFeedback = it },
+                        label = { Text("پیشنهادات و انتقادات مشتری") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("درصد احتمال بازگشت در مراجعات بعدی:", color = WarmIvory, style = MaterialTheme.typography.labelSmall)
+                        Text("$returnProbabilityPercent٪", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold)
+                    }
+                    Slider(
+                        value = returnProbabilityPercent.toFloat(),
+                        onValueChange = { returnProbabilityPercent = it.toInt() },
+                        valueRange = 10f..100f,
+                        steps = 18,
+                        colors = SliderDefaults.colors(thumbColor = ChampagneGold, activeTrackColor = ChampagneGold)
+                    )
+                }
+
+                item { OutlinedTextField(value = cycleDays, onValueChange = { cycleDays = it.filter(Char::isDigit) }, label = { Text("سیکل یادآوری بازگشت (مثلاً ۳۰ روز)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                item { OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("توضیحات فرمول رنگ / مدل") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
             }
         },
         confirmButton = {
@@ -301,7 +466,11 @@ private fun AddSalonClientDialog(
                                 lastService = service.ifBlank { "خدمات زیبایی و استایل" },
                                 lastVisitMillis = System.currentTimeMillis(),
                                 returnCycleDays = cycleDays.toIntOrNull()?.coerceIn(7, 180) ?: 30,
-                                notes = notes.trim()
+                                notes = notes.trim(),
+                                referrerName = referrerName.trim(),
+                                satisfactionScore = satisfactionScore,
+                                customerFeedback = customerFeedback.trim(),
+                                returnProbabilityPercent = returnProbabilityPercent
                             )
                         )
                     }

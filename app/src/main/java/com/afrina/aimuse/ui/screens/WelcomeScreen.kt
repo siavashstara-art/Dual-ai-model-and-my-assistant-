@@ -103,22 +103,7 @@ fun WelcomeScreen(
                 style = MaterialTheme.typography.displayMedium,
                 color = ChampagneGold,
                 textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .combinedClickable(
-                        onClick = {
-                            secretTapCount += 1
-                            if (secretTapCount >= 5) {
-                                secretTapCount = 0
-                                onOpenVisitorDirectory()
-                            }
-                        },
-                        onLongClick = {
-                            secretTapCount = 0
-                            onOpenVisitorDirectory()
-                        }
-                    )
-                    .testTag("welcome_hidden_visitor_trigger")
+                fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(

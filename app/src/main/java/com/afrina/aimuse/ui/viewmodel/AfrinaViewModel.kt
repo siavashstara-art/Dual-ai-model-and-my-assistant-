@@ -24,6 +24,7 @@ import com.afrina.aimuse.data.database.MemoryTier
 import com.afrina.aimuse.data.database.MessageEntity
 import com.afrina.aimuse.data.database.SalonClientEntity
 import com.afrina.aimuse.data.database.SalonDirectoryEntity
+import com.afrina.aimuse.data.database.SalonFinancialLedgerEntity
 import com.afrina.aimuse.data.database.TaskRecordEntity
 import com.afrina.aimuse.model.AppEditionConfig
 import com.afrina.aimuse.model.AppEditionMode
@@ -70,6 +71,7 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
     val tehranSalons: Flow<List<SalonDirectoryEntity>> = dao.getAllSalons()
     val salonClients: Flow<List<SalonClientEntity>> = dao.getAllSalonClients()
     val bridalPreviews: Flow<List<BridalPreviewEntity>> = dao.getAllBridalPreviews()
+    val salonFinancialLedger: Flow<List<SalonFinancialLedgerEntity>> = dao.getAllFinancialLedgerEntries()
 
     private val _selectedCharacterId = MutableStateFlow("eastern_muse")
     val selectedCharacterId: StateFlow<String> = _selectedCharacterId.asStateFlow()
@@ -1001,6 +1003,18 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
     fun deleteSalon(salonId: Long) {
         viewModelScope.launch {
             dao.deleteSalon(salonId)
+        }
+    }
+
+    fun upsertFinancialLedger(entry: SalonFinancialLedgerEntity) {
+        viewModelScope.launch {
+            dao.insertFinancialLedgerEntry(entry)
+        }
+    }
+
+    fun deleteFinancialLedger(entryId: Long) {
+        viewModelScope.launch {
+            dao.deleteFinancialLedgerEntry(entryId)
         }
     }
 

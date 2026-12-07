@@ -28,6 +28,9 @@ sealed class Screen(val route: String) {
     data object BridalVirtualStudio : Screen("bridal_virtual_studio")
     data object SalonCrm : Screen("salon_crm")
     data object ExecutiveSecretary : Screen("executive_secretary")
+    data object SalonLedger : Screen("salon_ledger")
+    data object SelfModeling : Screen("self_modeling")
+    data object SalonRoiCalculator : Screen("salon_roi_calculator")
 }
 
 @Composable
@@ -123,7 +126,8 @@ fun AfrinaNavGraph(navController: NavHostController, viewModel: AfrinaViewModel)
             IntegrationsScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
-                onOpenVisitorDirectory = { navController.navigate(Screen.VisitorSalonDirectory.route) }
+                onOpenVisitorDirectory = { navController.navigate(Screen.VisitorSalonDirectory.route) },
+                onNavigate = { route -> navController.navigate(route) }
             )
         }
         composable(Screen.Guide.route) {
@@ -157,6 +161,25 @@ fun AfrinaNavGraph(navController: NavHostController, viewModel: AfrinaViewModel)
         }
         composable(Screen.ExecutiveSecretary.route) {
             ExecutiveSecretaryScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.SalonLedger.route) {
+            SalonLedgerScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToRoi = { navController.navigate(Screen.SalonRoiCalculator.route) }
+            )
+        }
+        composable(Screen.SelfModeling.route) {
+            SelfModelingScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.SalonRoiCalculator.route) {
+            SalonRoiCalculatorScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )

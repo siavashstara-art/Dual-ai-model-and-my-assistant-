@@ -179,7 +179,11 @@ data class SalonClientEntity(
     val visitCount: Int = 1,
     val loyaltyPoints: Int = 100,
     val notes: String = "",
-    val lastWinBackMessage: String = ""
+    val lastWinBackMessage: String = "",
+    val referrerName: String = "", // نام معرف
+    val satisfactionScore: Int = 5, // میزان رضایت مشتری (۱ تا ۵ ستاره)
+    val customerFeedback: String = "", // پیشنهادات و انتقادات مشتری
+    val returnProbabilityPercent: Int = 85 // درصد بازگشت مشتری پس از مراجعات بعدی
 )
 
 @Entity(tableName = "bridal_previews")
@@ -190,5 +194,27 @@ data class BridalPreviewEntity(
     val weddingSceneKey: String,
     val weddingSceneLabel: String,
     val savedImagePath: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "salon_financial_ledger")
+data class SalonFinancialLedgerEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val clientName: String,
+    val serviceName: String,
+    val stylistName: String,
+    val clientSource: String, // "مشتری سالن" یا "مشتری شخصی آرایشگر"
+    val totalRevenueToman: Long,
+    val materialCostToman: Long,
+    val stylistCommissionPercent: Int, // e.g. 50%
+    val discountToman: Long = 0L,
+    val bonusToman: Long = 0L,
+    val paidToStylistToman: Long = 0L,
+    val isDebtor: Boolean = false, // بدهکار / طلبکار
+    val debtCreditAmountToman: Long = 0L,
+    val notes: String = "",
+    val referrerName: String = "", // نام معرف مشتری
+    val satisfactionScore: Int = 5, // میزان رضایت مشتری (۱ تا ۵)
+    val customerFeedback: String = "", // پیشنهادات و انتقادات مشتری
     val createdAt: Long = System.currentTimeMillis()
 )

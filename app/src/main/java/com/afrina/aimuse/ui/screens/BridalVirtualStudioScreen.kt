@@ -257,6 +257,49 @@ fun BridalVirtualStudioScreen(
                 }
             }
 
+            // Vivid Photographic Scene Description Card for Bride & Groom
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+                    border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.8f)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("توصیف تصویر و قاب سینمایی عروس و داماد:", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                            Badge(containerColor = ChampagneGold) {
+                                Text(selectedScene.visualAtmosphereBadge, color = DeepBlack, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                            }
+                        }
+                        Text(
+                            text = selectedScene.visualDescriptionFa,
+                            color = WarmIvory,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(16.dp))
+                            Text("لباس عروس: $selectedGown", color = ChampagneGoldLight, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(16.dp))
+                            Text("تاکسیدو و استایل داماد: $selectedSuit", color = WarmIvoryMuted, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = CardDark)) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

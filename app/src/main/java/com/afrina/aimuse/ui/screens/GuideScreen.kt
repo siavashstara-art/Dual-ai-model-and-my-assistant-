@@ -16,12 +16,15 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -226,6 +229,73 @@ fun GuideScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Icon(Icons.Default.ArrowForward, contentDescription = null, tint = DeepBlack, modifier = Modifier.size(18.dp))
                         }
+                    }
+                }
+            }
+
+            // Step 7: Self-Modeling At-Home & Identity Anonymity
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardDark),
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.7f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Badge(containerColor = ChampagneGold) {
+                                Text(" ۷ ", color = DeepBlack, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(Icons.Default.Security, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "گام ۷: سلف‌مدلینگ خانگی بدون شناسایی هویت",
+                                color = ChampagneGoldLight,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "برای کسانی که در منزل کار مدلینگ لباس، پرو یا تولید محتوا می‌کنند و نمی‌خواهند چهره یا فیزیک بدنشان شناخته شود، فیلترهای پیکسل‌گذاری چهره، مات کردن و بلور، ماسک گل رز، تغییر رنگ پوست (سفید، گندمی، برنز خلیجی، زیتونی، کاراملی) و تغییر متناسب اندام (ساعت شنی، لاغر، فیتنس) تعبیه شده است.",
+                            color = WarmIvory,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = { onNavigate(Screen.SelfModeling.route) },
+                            colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("ورود به استودیوی سلف‌مدلینگ خانگی", color = DeepBlack, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(Icons.Default.ArrowForward, contentDescription = null, tint = DeepBlack, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+
+            // Privacy Policy (سیاست حریم خصوصی و امنیت چهره)
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF4ADE80).copy(alpha = 0.6f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = Color(0xFF4ADE80))
+                            Text("سیاست حریم خصوصی و امنیت کاربران (Privacy Policy)", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        }
+                        Text(
+                            text = "۱. پردازش محلی و آفلاین: کلیه عکس‌های گرفته‌شده، تغییرات بیومتریک، پرو لباس و اطلاعات مالی تنها روی حافظه محلی گوشی شما (Room Database) ذخیره شده و به هیچ سرور خارجی یا شخص ثالثی ارسال نمی‌گردد.\n" +
+                                   "۲. عدم امکان بازیابی چهره: ماسک‌های پیکسل‌گذاری و بلور اعمال‌شده به‌صورت مستقیم پیکسل‌های چهره را دگرگون می‌کنند و با ابزارهای هوش مصنوعی معکوس قابل بازگشت نیستند.\n" +
+                                   "۳. حقوق مدل‌ها و سالن‌ها: اطلاعات مشتریان، معرف‌ها و درصدهای مالی با بالاترین پروتکل‌های امنیتی محافظت می‌شوند و شما در هر لحظه مالکیت کامل حذف یا استخراج داده‌های خود را دارید.",
+                            color = WarmIvory,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }

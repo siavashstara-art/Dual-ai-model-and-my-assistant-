@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.afrina.aimuse.model.AppEditionConfig
 import com.afrina.aimuse.model.AppEditionMode
+import com.afrina.aimuse.navigation.Screen
 import com.afrina.aimuse.network.ConnectorCredentials
 import com.afrina.aimuse.network.GitHubRepoSummary
 import com.afrina.aimuse.ui.components.ClientEditionBuilderCard
@@ -41,7 +42,8 @@ import kotlinx.coroutines.launch
 fun IntegrationsScreen(
     viewModel: AfrinaViewModel,
     onBack: () -> Unit,
-    onOpenVisitorDirectory: () -> Unit = {}
+    onOpenVisitorDirectory: () -> Unit = {},
+    onNavigate: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -1023,13 +1025,23 @@ fun IntegrationsScreen(
             if (selectedTab == 3) {
                 if (editionConfig.editionMode == AppEditionMode.MASTER) {
                     item {
-                        OutlinedButton(
-                            onClick = onOpenVisitorDirectory,
-                            modifier = Modifier.fillMaxWidth().testTag("open_visitor_directory_from_master")
-                        ) {
-                            Icon(Icons.Default.Storefront, contentDescription = null, tint = ChampagneGold)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("ورود به منوی مخفی ویزیتور و لیست آرایشگاه‌های تهران", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = onOpenVisitorDirectory,
+                                modifier = Modifier.fillMaxWidth().testTag("open_visitor_directory_from_master")
+                            ) {
+                                Icon(Icons.Default.Storefront, contentDescription = null, tint = ChampagneGold)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("مدیریت آرایشگاه‌های تهران و شخصی‌سازی درجا", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = { onNavigate(Screen.SalonLedger.route) },
+                                modifier = Modifier.fillMaxWidth().testTag("open_salon_ledger_from_master")
+                            ) {
+                                Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = ChampagneGold)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("دفتر مالی، پورسانت آرایشگر و هزینه متریال", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }

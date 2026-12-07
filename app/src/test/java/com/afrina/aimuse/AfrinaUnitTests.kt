@@ -194,4 +194,57 @@ class AfrinaUnitTests {
         assertTrue(scenes.any { it.key == "hall_stage" })
         assertTrue(scenes.any { it.key == "romantic_dance" })
     }
+
+    @Test
+    fun testSalonClientReferrerSatisfactionAndReturnRate() {
+        val client = com.afrina.aimuse.data.database.SalonClientEntity(
+            id = 10L,
+            fullName = "مریم حسینی",
+            phone = "09121112233",
+            gender = "خانم",
+            preferredStylist = "دریا",
+            lastService = "بالیاژ روسی و رنگساژ",
+            lastVisitMillis = System.currentTimeMillis(),
+            returnCycleDays = 30,
+            visitCount = 5,
+            loyaltyPoints = 550,
+            referrerName = "آتلیه فرشته (خانم کریمی)",
+            satisfactionScore = 5,
+            customerFeedback = "رنگ مو کاملاً طبیعی و بدون سوختگی بود",
+            returnProbabilityPercent = 94
+        )
+        assertEquals("آتلیه فرشته (خانم کریمی)", client.referrerName)
+        assertEquals(5, client.satisfactionScore)
+        assertEquals(94, client.returnProbabilityPercent)
+        assertTrue(client.customerFeedback.contains("طبیعی"))
+    }
+
+    @Test
+    fun testSalonFinancialLedgerCalculations() {
+        val ledger = com.afrina.aimuse.data.database.SalonFinancialLedgerEntity(
+            id = 1L,
+            clientName = "الهام صادقی",
+            serviceName = "میکاپ VIP",
+            stylistName = "دریا",
+            clientSource = "مشتری سالن",
+            totalRevenueToman = 10_000_000L,
+            materialCostToman = 1_500_000L,
+            stylistCommissionPercent = 40,
+            discountToman = 500_000L,
+            bonusToman = 200_000L,
+            paidToStylistToman = 4_000_000L,
+            isDebtor = false,
+            debtCreditAmountToman = 0L,
+            referrerName = "سالن ویس",
+            satisfactionScore = 5,
+            customerFeedback = "عالی و بسیار ماندگار"
+        )
+        val calculatedCommission = (ledger.totalRevenueToman * ledger.stylistCommissionPercent) / 100
+        val netProfit = ledger.totalRevenueToman - ledger.materialCostToman - calculatedCommission
+
+        assertEquals(4_000_000L, calculatedCommission)
+        assertEquals(4_500_000L, netProfit)
+        assertEquals("سالن ویس", ledger.referrerName)
+        assertEquals(5, ledger.satisfactionScore)
+    }
 }

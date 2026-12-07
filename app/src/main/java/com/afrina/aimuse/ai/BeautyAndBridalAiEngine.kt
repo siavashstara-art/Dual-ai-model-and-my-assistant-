@@ -58,34 +58,44 @@ data class WeddingScenePreset(
     val key: String,
     val titleFa: String,
     val subtitleFa: String,
-    val promptSceneDirective: String
+    val promptSceneDirective: String,
+    val visualDescriptionFa: String = "",
+    val visualAtmosphereBadge: String = "VIP عروس و داماد"
 )
 
 object WeddingSceneCatalog {
     val scenes = listOf(
         WeddingScenePreset(
             key = "hall_entrance",
-            titleFa = "ورود شکوهند عروس و داماد به تالار و تشویق حضار",
+            titleFa = "ورود باشکوه عروس و داماد به تالار و تشویق حضار",
             subtitleFa = "فرش قرمز گل‌آرایی‌شده، لوسترهای کریستالی و مهمانان ایستاده در حال دست زدن",
-            promptSceneDirective = "breathtaking grand entrance of the bride and groom into a luxurious Persian wedding reception hall, walking down a long red carpet flanked by cascading fresh white roses, glowing crystal chandeliers overhead, warm golden spotlights beaming down, and elegantly dressed wedding guests standing on both sides joyfully applauding, smiling, and cheering with champagne flutes raised as the couple enters"
+            promptSceneDirective = "breathtaking grand entrance of the bride and groom into a luxurious Persian wedding reception hall, walking down a long red carpet flanked by cascading fresh white roses, glowing crystal chandeliers overhead, warm golden spotlights beaming down, and elegantly dressed wedding guests standing on both sides joyfully applauding, smiling, and cheering with champagne flutes raised as the couple enters",
+            visualDescriptionFa = "عروس با لباس پرنسسی دنباله‌دار سفید و تور گیپور ۲ متری در کنار داماد با تاکسیدوی مخمل مشکی، دست در دست، با لبخند گرم از میان دو ردیف مهمانان که با جام‌های بلورین ایستاده و با شور تشویق می‌کنند وارد سالن می‌شوند؛ نورافکن‌های شامپاینی سقف انعکاس طلایی روی زمین آینه‌ای ایجاد کرده است.",
+            visualAtmosphereBadge = "فرش قرمز و تشویق حضار 👏✨"
         ),
         WeddingScenePreset(
             key = "wedding_car",
-            titleFa = "سوار شدن و کنار ماشین عروس",
-            subtitleFa = "خودروی لوکس گل‌آرایی‌شده با رزهای سفید و طلایی",
-            promptSceneDirective = "luxury white wedding limousine decorated with cascading fresh white roses, baby's breath, and champagne satin ribbons parked outside a grand mansion entrance at twilight, as the groom holds the car door open for the bride"
+            titleFa = "سوار شدن و قاب رمانتیک کنار ماشین عروس",
+            subtitleFa = "خودروی لوکس لیموزین یا پورشه گل‌آرایی‌شده با رزهای سفید و روبان‌های ابریشمی",
+            promptSceneDirective = "luxury white wedding limousine decorated with cascading fresh white roses, baby's breath, and champagne satin ribbons parked outside a grand mansion entrance at twilight, as the groom holds the car door open for the bride",
+            visualDescriptionFa = "داماد درب خودروی سفید کاپوت‌گل‌آرایی‌شده را با احترام باز نگاه داشته و با نگاهی عاشقانه دست عروس را برای سوار شدن می‌گیرد. بوکه نورهای چراغ‌های عمارت و انعکاس ماه روی بدنه براق خودرو، تصویری سینمایی از یک داستان عاشقانه خلق می‌کند.",
+            visualAtmosphereBadge = "لیموزین سفید و نور شب 🚗🌹"
         ),
         WeddingScenePreset(
             key = "hall_stage",
-            titleFa = "سن وسط و جایگاه عروس و داماد",
-            subtitleFa = "جایگاه گل‌آرایی‌شده سن تالار با نورپردازی سلطنتی",
-            promptSceneDirective = "center stage of an opulent wedding reception hall on an ornate white and gold floral bridal stage throne with dramatic backlighting, towering orchid flower arrangements, and golden shimmer drapes"
+            titleFa = "سن اصلی، جایگاه عروس و داماد و برش کیک کریستالی",
+            subtitleFa = "جایگاه گل‌آرایی‌شده معلق تالار با چلچراغ‌های باکارا و کیک چندطبقه",
+            promptSceneDirective = "center stage of an opulent wedding reception hall on an ornate white and gold floral bridal stage throne with dramatic backlighting, towering orchid flower arrangements, and golden shimmer drapes",
+            visualDescriptionFa = "عروس و داماد در کانون توجه تالار روی مبل سلطنتی عاجی و طلاکوب نشسته‌اند. در پشت سر، آبشاری از گل‌های ارکیده طبیعی و پرده‌های حریر نورانی قرار دارد و کیک ۵ طبقه عروسی با شمع‌های نقره‌ای در کنارشان خودنمایی می‌کند.",
+            visualAtmosphereBadge = "سن سلطنتی و جایگاه کیک 🎂👑"
         ),
         WeddingScenePreset(
             key = "romantic_dance",
-            titleFa = "رقص دونفره در تالار",
-            subtitleFa = "نورپردازی رمانتیک، مه سرد کف سن و فشفشه‌های طلایی",
-            promptSceneDirective = "romantic first dance in the center of a grand wedding ballroom floor surrounded by soft dry-ice cloud mist, warm golden spotlight beam, cold spark fountains, and softly blurred applauding guests in the background"
+            titleFa = "رقص دونفره تانگو در مه تالار و فشفشه‌های طلایی",
+            subtitleFa = "نورپردازی رمانتیک، مه سرد ابری کف سن و فشفشه‌های سرد ستاره‌ای",
+            promptSceneDirective = "romantic first dance in the center of a grand wedding ballroom floor surrounded by soft dry-ice cloud mist, warm golden spotlight beam, cold spark fountains, and softly blurred applauding guests in the background",
+            visualDescriptionFa = "داماد دست چپ خود را دور کمر عروس حلقه کرده و دست دیگرشان در هم قفل است؛ دامن لباس عروس روی مه سرد ابرمانند کف سالن شناور به نظر می‌رسد و فشفشه‌های سرد طلایی مثل آبشار ستاره پشت سرشان فوران می‌کنند.",
+            visualAtmosphereBadge = "رقص روی ابرها و فشفشه سرد 💃💫"
         )
     )
 
