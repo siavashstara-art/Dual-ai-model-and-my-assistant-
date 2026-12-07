@@ -68,6 +68,9 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
     private val _currentLanguage = MutableStateFlow(AppLanguage.FA)
     val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
 
+    private val _isRtlEnabled = MutableStateFlow(true)
+    val isRtlEnabled: StateFlow<Boolean> = _isRtlEnabled.asStateFlow()
+
     // Emotion and Audio State for Live Interaction
     private val _currentEmotion = MutableStateFlow("Inspired")
     val currentEmotion: StateFlow<String> = _currentEmotion.asStateFlow()
@@ -102,6 +105,11 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setLanguage(lang: AppLanguage) {
         _currentLanguage.value = lang
+        _isRtlEnabled.value = lang.isRtl
+    }
+
+    fun setRtlEnabled(enabled: Boolean) {
+        _isRtlEnabled.value = enabled
     }
 
     fun selectCharacter(charId: String) {
@@ -202,13 +210,15 @@ class AfrinaViewModel(application: Application) : AndroidViewModel(application) 
             val charEntity = dao.getCharacterById(charId)
             val systemInstructions = (charEntity?.systemInstructions ?: "") +
                     "\nYou are fully trilingual in Persian (فارسی), English, and Arabic (العربية). " +
-                    "Respond fluently in the language of the user prompt (${lang.displayName})."
+                    "When speaking Persian, use ultra-fluent, warm, natural colloquial everyday Persian (فارسی محاوره‌ای، صمیمی و روان). " +
+                    "Active language preference: ${lang.displayName} (${lang.code})."
 
             val (reply, status) = aiRepo.generateResponse(
                 prompt = text,
                 characterRole = characterRole,
                 systemInstructions = systemInstructions,
-                memories = memories
+                memories = memories,
+                languageCode = lang.code
             )
             _connectionStatus.value = status
             _currentEmotion.value = if (charId == "eastern_muse") "Visionary" else "Decisive"

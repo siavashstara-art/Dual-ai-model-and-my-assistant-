@@ -7,7 +7,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation.compose.rememberNavController
 import com.afrina.aimuse.ai.configureAppCheck
 import com.afrina.aimuse.navigation.AfrinaNavGraph
@@ -19,16 +24,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
+
         // Configure Firebase App Check before UI or Firebase operations
         configureAppCheck(this, intent)
 
         enableEdgeToEdge()
         setContent {
+            val isRtlEnabled by viewModel.isRtlEnabled.collectAsState()
+            val layoutDirection = if (isRtlEnabled) LayoutDirection.Rtl else LayoutDirection.Ltr
+
             AfrinaAimuseTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    val navController = rememberNavController()
-                    AfrinaNavGraph(navController = navController, viewModel = viewModel)
+                CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        val navController = rememberNavController()
+                        AfrinaNavGraph(navController = navController, viewModel = viewModel)
+                    }
                 }
             }
         }

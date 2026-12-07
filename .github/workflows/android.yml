@@ -23,21 +23,35 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Validate Gradle Wrapper & Permissions
+      - name: Validate Gradle Wrapper Permissions
+        run: chmod +x gradlew
+
+      - name: Provision Ephemeral CI Debug Keystore
         run: |
-          chmod +x gradlew || true
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
       - name: Run Unit Tests
-        run: |
-          gradle testDebugUnitTest --no-daemon
+        run: ./gradlew testDebugUnitTest --no-daemon
 
       - name: Build Android Debug APK
-        run: |
-          gradle :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Build Android App Bundle (AAB)
+      - name: Build Android Debug App Bundle (AAB)
+        run: ./gradlew :app:bundleDebug --no-daemon
+
+      - name: Build Signed Release APK & AAB (When Release Secrets Are Configured)
+        if: env.KEYSTORE_BASE64 != '' && env.STORE_PASSWORD != '' && env.KEY_PASSWORD != ''
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle :app:bundleDebug --no-daemon
+          echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+          export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+          rm -f my-upload-key.jks
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
@@ -46,9 +60,22 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
-      - name: Upload AAB Bundle Artifact
+      - name: Upload Debug AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: afrina-aimuse-bundle-aab
+          name: afrina-aimuse-debug-aab
           path: app/build/outputs/bundle/debug/*.aab
+          retention-days: 14
+
+      - name: Upload Release Artifacts (If Built)
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: afrina-aimuse-release-artifacts
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: ignore
           retention-days: 14

@@ -1,17 +1,21 @@
 package com.afrina.aimuse.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
+import com.afrina.aimuse.ui.viewmodel.AppLanguage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,8 +23,9 @@ fun SettingsScreen(
     viewModel: AfrinaViewModel,
     onBack: () -> Unit
 ) {
-    var rtlEnabled by remember { mutableStateOf(true) }
-    var aiProvider by remember { mutableStateOf("Firebase AI Logic (Gemini)") }
+    val currentLanguage by viewModel.currentLanguage.collectAsState()
+    val isRtlEnabled by viewModel.isRtlEnabled.collectAsState()
+    val connectionStatus by viewModel.connectionStatus.collectAsState()
 
     Scaffold(
         topBar = {
@@ -28,7 +33,7 @@ fun SettingsScreen(
                 title = { Text("Settings & AI Configuration", color = ChampagneGold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ChampagneGold)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ChampagneGold)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceDark)
@@ -49,11 +54,52 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("AI Provider", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Security, contentDescription = null, tint = ChampagneGold)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("AI Provider & Security", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Active Engine: $aiProvider", color = WarmIvory)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("Status: Connected & Secured via App Check", color = ChampagneGoldLight)
+                        Text("Primary Cloud: Firebase AI Logic (Gemini)", color = WarmIvory)
+                        Text("Fallback Engine: Local Colloquial Neural Engine", color = WarmIvoryMuted, style = MaterialTheme.typography.bodySmall)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("Live Status: ${connectionStatus.label}", color = ChampagneGoldLight, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardDark),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Language, contentDescription = null, tint = ChampagneGold)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Trilingual Language Engine (زبان سه‌گانه)", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AppLanguage.entries.forEach { lang ->
+                                val isSelected = currentLanguage == lang
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { viewModel.setLanguage(lang) },
+                                    label = {
+                                        Text(
+                                            "${lang.displayName} (${lang.code})",
+                                            color = if (isSelected) DeepBlack else WarmIvory
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold),
+                                    modifier = Modifier.testTag("lang_chip_${lang.code.lowercase()}")
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -68,16 +114,17 @@ fun SettingsScreen(
                             .padding(16.dp)
                             .fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("Persian RTL Support", color = WarmIvory, fontWeight = FontWeight.Bold)
-                            Text("Enable right-to-left layout for Persian", color = WarmIvoryMuted, style = MaterialTheme.typography.bodyMedium)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("RTL Layout Support (راست‌چین فارسی و عربی)", color = WarmIvory, fontWeight = FontWeight.Bold)
+                            Text("Toggle bidirectional right-to-left interface direction", color = WarmIvoryMuted, style = MaterialTheme.typography.bodyMedium)
                         }
                         Switch(
-                            checked = rtlEnabled,
-                            onCheckedChange = { rtlEnabled = it },
-                            colors = SwitchDefaults.colors(checkedThumbColor = ChampagneGold)
+                            checked = isRtlEnabled,
+                            onCheckedChange = { viewModel.setRtlEnabled(it) },
+                            colors = SwitchDefaults.colors(checkedThumbColor = ChampagneGold),
+                            modifier = Modifier.testTag("rtl_toggle_switch")
                         )
                     }
                 }

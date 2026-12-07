@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -273,11 +275,11 @@ fun BeautyStudioScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("Image Privacy & Anonymization Tools (بلر، پیکسل‌گذاری، گل رز، روبنده)", color = ChampagneGold, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(
+                        LazyRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            listOf("None", "Blur", "Pixelate", "Rose Flower", "Gold Veil Covering").forEach { mode ->
+                            items(listOf("None", "Blur", "Pixelate", "Rose Flower", "Gold Veil Covering")) { mode ->
                                 val isSelected = selectedPrivacyMode == mode
                                 FilterChip(
                                     selected = isSelected,

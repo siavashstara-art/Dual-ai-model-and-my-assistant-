@@ -23,9 +23,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.afrina.aimuse.data.database.AvatarConfigEntity
+import com.afrina.aimuse.ui.components.STUDIO_ENVIRONMENTS
+import com.afrina.aimuse.ui.components.drawEnvironmentBackdrop
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
 
@@ -38,18 +41,7 @@ fun AvatarStudioScreen(
     val selectedCharId by viewModel.selectedCharacterId.collectAsState()
     val avatarConfig by viewModel.avatarConfig.collectAsState()
 
-    val environments = listOf(
-        "Home Atelier",
-        "Modern High-Tech Office",
-        "Sunset Riviera Beach",
-        "Infinity Pool Lounge",
-        "Wild Alpine Nature",
-        "Royal Persian Garden",
-        "Global Conference Hall",
-        "Paris Fashion Studio",
-        "Haute Couture Showroom",
-        "Neo-Tokyo Future Loft"
-    )
+    val environments = STUDIO_ENVIRONMENTS
 
     val clothingOptions = listOf(
         "Royal Gold Silk Gown",
@@ -200,21 +192,9 @@ fun AvatarStudioScreen(
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val w = size.width
-                                val h = size.height
 
-                                // Virtual Environment Gradient
-                                val envColors = when {
-                                    "Beach" in environment || "Pool" in environment -> listOf(Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364))
-                                    "Office" in environment -> listOf(Color(0xFF141E30), Color(0xFF243B55))
-                                    "Garden" in environment || "Nature" in environment -> listOf(Color(0xFF0A1F13), Color(0xFF1A3826))
-                                    "Future" in environment -> listOf(Color(0xFF1F0C2E), Color(0xFF35124E))
-                                    else -> listOf(Color(0xFF1F1A14), DeepBlack)
-                                }
-
-                                drawRect(
-                                    brush = Brush.verticalGradient(envColors),
-                                    size = size
-                                )
+                                // Virtual Environment Rich Scene Backdrop
+                                drawEnvironmentBackdrop(environment)
 
                                 val centerX = w / 2
 
@@ -427,8 +407,8 @@ fun AvatarStudioScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("Contact Lenses (لنز چشم رنگی)", color = ChampagneGold, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            lensOptions.forEach { lens ->
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(lensOptions) { lens ->
                                 val isSelected = selectedLens.first == lens.first
                                 FilterChip(
                                     selected = isSelected,
@@ -442,8 +422,8 @@ fun AvatarStudioScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("Skin Complexion & Tan (رنگ بدن و پوست)", color = ChampagneGold, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            skinToneOptions.forEach { skin ->
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(skinToneOptions) { skin ->
                                 val isSelected = selectedSkinTone.first == skin.first
                                 FilterChip(
                                     selected = isSelected,
@@ -486,8 +466,8 @@ fun AvatarStudioScreen(
                         Spacer(modifier = Modifier.height(10.dp))
                         Text("Color Variations", color = ChampagneGold, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(6.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            colorOptions.forEach { colorPair ->
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(colorOptions) { colorPair ->
                                 val isSelected = outfitColor == colorPair.first
                                 FilterChip(
                                     selected = isSelected,
@@ -508,15 +488,21 @@ fun AvatarStudioScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Virtual Environments (10 Presets)", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        Text("Virtual Environments / موقعیت‌های مکانی (${environments.size} صحنه)", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "لب استخر، کنار ساحل، دفتر کار، اتاق خواب و روی تخت، آشپزخانه، سالن منزل و...",
+                            color = WarmIvoryMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(environments) { env ->
-                                val isSelected = environment == env
+                                val isSelected = environment == env.id || environment.contains(env.labelEn, ignoreCase = true)
                                 FilterChip(
                                     selected = isSelected,
-                                    onClick = { environment = env },
-                                    label = { Text(env, color = if (isSelected) DeepBlack else WarmIvory) },
+                                    onClick = { environment = env.id },
+                                    label = { Text("${env.labelEn} (${env.labelFa})", color = if (isSelected) DeepBlack else WarmIvory) },
                                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
                                 )
                             }
@@ -540,10 +526,12 @@ fun AvatarStudioScreen(
                                         presetName = "$outfitName Curvaceous Preset"
                                     )
                                 )
-                                presetStatus = "Bespoke avatar preset and curvaceous proportions saved to Room database!"
+                                presetStatus = "Bespoke avatar preset and environment saved to Room database!"
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("save_avatar_preset_button")
                         ) {
                             Icon(Icons.Default.Bookmark, contentDescription = null, tint = DeepBlack)
                             Spacer(modifier = Modifier.width(8.dp))

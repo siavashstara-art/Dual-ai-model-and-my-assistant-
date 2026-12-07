@@ -26,8 +26,8 @@ fun DashboardScreen(
     onNavigate: (String) -> Unit
 ) {
     val characters by viewModel.characters.collectAsState(initial = emptyList())
-    val tasks by viewModel.tasks.collectAsState(initial = emptyList())
     val selectedCharId by viewModel.selectedCharacterId.collectAsState()
+    val currentLanguage by viewModel.currentLanguage.collectAsState()
 
     Scaffold(
         topBar = {
@@ -35,6 +35,18 @@ fun DashboardScreen(
                 title = { Text("Afrina Executive Dashboard", color = ChampagneGold) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceDark),
                 actions = {
+                    TextButton(
+                        onClick = {
+                            val next = when (currentLanguage) {
+                                com.afrina.aimuse.ui.viewmodel.AppLanguage.FA -> com.afrina.aimuse.ui.viewmodel.AppLanguage.AR
+                                com.afrina.aimuse.ui.viewmodel.AppLanguage.AR -> com.afrina.aimuse.ui.viewmodel.AppLanguage.EN
+                                com.afrina.aimuse.ui.viewmodel.AppLanguage.EN -> com.afrina.aimuse.ui.viewmodel.AppLanguage.FA
+                            }
+                            viewModel.setLanguage(next)
+                        }
+                    ) {
+                        Text(currentLanguage.code, color = ChampagneGold, fontWeight = FontWeight.Bold)
+                    }
                     IconButton(onClick = { onNavigate(Screen.Settings.route) }) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings", tint = ChampagneGold)
                     }
@@ -205,6 +217,25 @@ fun DashboardScreen(
                         icon = Icons.Default.Share,
                         modifier = Modifier.weight(1f)
                     ) { onNavigate(Screen.Integrations.route) }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ModuleButton(
+                        title = "Character Profiles",
+                        icon = Icons.Default.Badge,
+                        modifier = Modifier.weight(1f)
+                    ) { onNavigate(Screen.CharacterProfile.route) }
+
+                    ModuleButton(
+                        title = "3-Tier Memory",
+                        icon = Icons.Default.Memory,
+                        modifier = Modifier.weight(1f)
+                    ) { onNavigate(Screen.History.route) }
                 }
             }
         }

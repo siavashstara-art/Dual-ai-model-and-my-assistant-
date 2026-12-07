@@ -1,20 +1,25 @@
 package com.afrina.aimuse.ui.screens
 
-import androidx.compose.foundation.background
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
+import com.afrina.aimuse.ui.viewmodel.AppLanguage
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -22,19 +27,59 @@ fun AiChatScreen(
     viewModel: AfrinaViewModel,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val selectedCharId by viewModel.selectedCharacterId.collectAsState()
     val messages by viewModel.chatMessages.collectAsState()
+    val connectionStatus by viewModel.connectionStatus.collectAsState()
+    val isGenerating by viewModel.isGenerating.collectAsState()
+    val currentLanguage by viewModel.currentLanguage.collectAsState()
     var inputText by remember { mutableStateOf("") }
+    var ttsReady by remember { mutableStateOf(false) }
 
-    val characterRole = if (selectedCharId == "eastern_muse") "Eastern Muse (Creative Director)" else "Western Muse (Engineering Director)"
+    val tts = remember(context) {
+        TextToSpeech(context) { status ->
+            ttsReady = (status == TextToSpeech.SUCCESS)
+        }
+    }
+
+    DisposableEffect(tts) {
+        onDispose {
+            tts.stop()
+            tts.shutdown()
+        }
+    }
+
+    fun speakMessage(text: String) {
+        if (!ttsReady) return
+        val locale = when (currentLanguage) {
+            AppLanguage.FA -> Locale("fa", "IR")
+            AppLanguage.AR -> Locale("ar", "SA")
+            AppLanguage.EN -> Locale.US
+        }
+        tts.setLanguage(locale)
+        tts.setPitch(if (selectedCharId == "eastern_muse") 1.12f else 0.98f)
+        tts.setSpeechRate(if (selectedCharId == "eastern_muse") 0.95f else 1.02f)
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chat_tts_${System.currentTimeMillis()}")
+    }
+
+    val characterRole = if (selectedCharId == "eastern_muse") {
+        "Darya (دریا - Eastern Muse)"
+    } else {
+        "Sara (سارا - Western Muse)"
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Chat with $characterRole", color = ChampagneGold) },
+                title = {
+                    Column {
+                        Text(characterRole, color = ChampagneGold, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(connectionStatus.label, color = WarmIvoryMuted, style = MaterialTheme.typography.bodySmall)
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ChampagneGold)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ChampagneGold)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceDark)
@@ -47,38 +92,122 @@ fun AiChatScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            // Quick Character Switcher Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { viewModel.selectCharacter("eastern_muse") },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (selectedCharId == "eastern_muse") ChampagneGold else CardDark
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        "دریا (Darya)",
+                        color = if (selectedCharId == "eastern_muse") DeepBlack else WarmIvory,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Button(
+                    onClick = { viewModel.selectCharacter("western_muse") },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (selectedCharId == "western_muse") ChampagneGold else CardDark
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        "سارا (Sara)",
+                        color = if (selectedCharId == "western_muse") DeepBlack else WarmIvory,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (messages.isEmpty()) {
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = CardDark)) {
+                            Text(
+                                text = if (selectedCharId == "eastern_muse") {
+                                    "دریا: سلام عزیزم! آماده‌ام با هم درباره مد، لباس، میکاپ یا سناریوهای تبلیغاتی صحبت کنیم."
+                                } else {
+                                    "سارا: سلام دوست خوبم! هر سوالی درباره کد، معماری برنامه، یا هماهنگی پروژه‌ها داری بپرس."
+                                },
+                                modifier = Modifier.padding(14.dp),
+                                color = ChampagneGoldLight
+                            )
+                        }
+                    }
+                }
+
                 items(messages) { msg ->
                     val isUser = msg.sender == "user"
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+                        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
+                        verticalAlignment = Alignment.Bottom
                     ) {
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isUser) ChampagneGold else CardDark
                             ),
-                            modifier = Modifier.widthIn(max = 280.dp)
+                            modifier = Modifier.widthIn(max = 290.dp)
                         ) {
-                            Text(
-                                text = msg.text,
-                                modifier = Modifier.padding(12.dp),
-                                color = if (isUser) DeepBlack else WarmIvory
-                            )
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = msg.text,
+                                    color = if (isUser) DeepBlack else WarmIvory
+                                )
+                                if (!isUser) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End
+                                    ) {
+                                        IconButton(
+                                            onClick = { speakMessage(msg.text) },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.VolumeUp,
+                                                contentDescription = "Listen to message",
+                                                tint = ChampagneGold,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
+                    }
+                }
+
+                if (isGenerating) {
+                    item {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = ChampagneGold,
+                            trackColor = SurfaceDark
+                        )
                     }
                 }
             }
 
             Surface(
                 color = SurfaceDark,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
             ) {
                 Row(
                     modifier = Modifier
@@ -89,8 +218,10 @@ fun AiChatScreen(
                     OutlinedTextField(
                         value = inputText,
                         onValueChange = { inputText = it },
-                        placeholder = { Text("Type your message...", color = WarmIvoryMuted) },
-                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("پیامت رو به فارسی، عربی یا انگلیسی بنویس...", color = WarmIvoryMuted) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("chat_message_input"),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ChampagneGold,
                             unfocusedBorderColor = WarmIvoryMuted,
@@ -105,9 +236,10 @@ fun AiChatScreen(
                                 viewModel.sendMessage(inputText, characterRole)
                                 inputText = ""
                             }
-                        }
+                        },
+                        modifier = Modifier.testTag("chat_send_button")
                     ) {
-                        Icon(Icons.Default.Send, contentDescription = "Send", tint = ChampagneGold)
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = ChampagneGold)
                     }
                 }
             }

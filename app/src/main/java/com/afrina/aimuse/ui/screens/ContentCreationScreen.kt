@@ -21,10 +21,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.afrina.aimuse.ui.components.STUDIO_ENVIRONMENTS
+import com.afrina.aimuse.ui.components.drawEnvironmentBackdrop
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
 
@@ -61,6 +64,7 @@ fun ContentCreationScreen(
     )
 
     var selectedOutfit by remember { mutableStateOf(outfitCategories.first()) }
+    var selectedEnvironment by remember { mutableStateOf(STUDIO_ENVIRONMENTS.first().id) }
     var selectedFormat by remember { mutableStateOf(formatOptions.first()) }
     var selectedLanguage by remember { mutableStateOf(languageOptions.first().first) }
     var campaignTitle by remember { mutableStateOf("Sovereign Elegance Collection") }
@@ -130,14 +134,8 @@ fun ContentCreationScreen(
                                 val w = size.width
                                 val h = size.height
 
-                                // Atmospheric Vignette Gradient
-                                drawRect(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(Color(0xFF241D16), DeepBlack),
-                                        center = Offset(w / 2, h / 2),
-                                        radius = w / 1.2f
-                                    )
-                                )
+                                // Rich Virtual Scene Backdrop
+                                drawEnvironmentBackdrop(selectedEnvironment)
 
                                 // Inner Gold Framing Line
                                 val inset = 16f
@@ -276,6 +274,23 @@ fun ContentCreationScreen(
                                     selected = isSelected,
                                     onClick = { selectedOutfit = outfit },
                                     label = { Text(outfit.split(" (").first(), color = if (isSelected) DeepBlack else WarmIvory, style = MaterialTheme.typography.bodySmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Shooting Location / لوکیشن عکاسی و پوستر", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(STUDIO_ENVIRONMENTS) { env ->
+                                val isSelected = selectedEnvironment == env.id
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { selectedEnvironment = env.id },
+                                    label = { Text("${env.labelEn} (${env.labelFa})", color = if (isSelected) DeepBlack else WarmIvory, style = MaterialTheme.typography.bodySmall) },
                                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
                                 )
                             }
