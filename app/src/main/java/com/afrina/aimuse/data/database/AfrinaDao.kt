@@ -96,4 +96,34 @@ interface AfrinaDao {
 
     @Query("UPDATE lessons SET isCompleted = :completed WHERE id = :id")
     suspend fun updateLessonStatus(id: Long, completed: Boolean)
+
+    // Tehran Salons Directory (Hidden Visitor Menu)
+    @Query("SELECT * FROM tehran_salons ORDER BY isCustomAdded DESC, id ASC")
+    fun getAllSalons(): Flow<List<SalonDirectoryEntity>>
+
+    @Query("SELECT * FROM tehran_salons WHERE id = :id")
+    suspend fun getSalonById(id: Long): SalonDirectoryEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSalon(salon: SalonDirectoryEntity): Long
+
+    @Query("DELETE FROM tehran_salons WHERE id = :id")
+    suspend fun deleteSalon(id: Long)
+
+    // Salon Client Retention & Loyalty ("مشتری‌برگردان")
+    @Query("SELECT * FROM salon_clients ORDER BY lastVisitMillis ASC")
+    fun getAllSalonClients(): Flow<List<SalonClientEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSalonClient(client: SalonClientEntity): Long
+
+    @Query("DELETE FROM salon_clients WHERE id = :id")
+    suspend fun deleteSalonClient(id: Long)
+
+    // Bridal Virtual Try-On Gallery
+    @Query("SELECT * FROM bridal_previews ORDER BY createdAt DESC")
+    fun getAllBridalPreviews(): Flow<List<BridalPreviewEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBridalPreview(preview: BridalPreviewEntity): Long
 }

@@ -12,6 +12,7 @@ import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
 import com.google.firebase.appcheck.FirebaseAppCheck
@@ -216,6 +217,97 @@ class GeminiProvider : AIProvider {
 
         throw IllegalStateException("Cloud AI unavailable")
     }
+
+    suspend fun generateAudioResponse(
+        audioBytes: ByteArray,
+        mimeType: String,
+        characterRole: String,
+        systemInstructions: String,
+        memories: List<String>,
+        languageCode: String,
+        referenceVoiceBytes: ByteArray? = null,
+        ownerCallName: String = "سیاوش جان",
+        interruptedContext: String = ""
+    ): String = withContext(Dispatchers.IO) {
+        val memoryContext = if (memories.isNotEmpty()) {
+            "Relevant Character Memories:\n" + memories.joinToString("\n- ", prefix = "- ") + "\n\n"
+        } else ""
+
+        val styleRule = when (languageCode) {
+            "FA" -> "Listen carefully to the user's Persian voice clip and reply naturally in ultra-fluent, warm colloquial Tehrani Persian (فارسی محاوره‌ای و صمیمی) in 2-4 concise spoken sentences. Address the owner warmly as '$ownerCallName'."
+            "AR" -> "Listen carefully to the user's Arabic voice clip and reply warmly in 2-4 concise spoken sentences. Address the owner warmly as '$ownerCallName'."
+            else -> "Listen carefully to the user's voice clip and reply naturally in 2-4 concise spoken sentences. Address the owner warmly as '$ownerCallName'."
+        }
+
+        val referenceMimeType = if (referenceVoiceBytes != null &&
+            referenceVoiceBytes.size >= 4 &&
+            referenceVoiceBytes[0] == 'R'.code.toByte() &&
+            referenceVoiceBytes[1] == 'I'.code.toByte() &&
+            referenceVoiceBytes[2] == 'F'.code.toByte() &&
+            referenceVoiceBytes[3] == 'F'.code.toByte()
+        ) {
+            "audio/wav"
+        } else {
+            "audio/mp4"
+        }
+
+        val interruptionRule = if (interruptedContext.isNotBlank()) {
+            "\nINTERRUPTION & CONTINUATION RULE: $ownerCallName started speaking while you were talking ($interruptedContext). " +
+                "First, listen attentively and answer or obey what $ownerCallName just said; then, smoothly pick up or finish your previous thought if it's still helpful.\n"
+        } else ""
+
+        val audioPrompt = content {
+            if (referenceVoiceBytes != null && referenceVoiceBytes.isNotEmpty()) {
+                inlineData(referenceVoiceBytes, referenceMimeType)
+                text("Reference Voice Sample #1 belongs to your creator & primary owner '$ownerCallName'.")
+            }
+            inlineData(audioBytes, mimeType)
+            text(
+                "$systemInstructions\n$styleRule$interruptionRule\n\n$memoryContext" +
+                    (if (referenceVoiceBytes != null) {
+                        "Compare Voice Clip #2 against Reference Voice Sample #1. Briefly confirm naturally if it sounds like '$ownerCallName' (or welcome guest politely if clearly different) and obey/respond directly to what was spoken."
+                    } else {
+                        "You are $characterRole on a live voice/video call inside AFRINA AI MUSE. Listen carefully, obey, and respond directly to what '$ownerCallName' just said."
+                    })
+            )
+        }
+
+        var shouldFallback = false
+        try {
+            val response = withTimeout(PRIMARY_TIMEOUT_MS) {
+                primaryModel.generateContent(audioPrompt)
+            }
+            val text = response.text
+            if (!text.isNullOrBlank()) {
+                return@withContext text
+            }
+            shouldFallback = true
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "Primary audio model timed out; trying fallback", e)
+            shouldFallback = true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!isTransientAiFailure(e)) {
+                Log.e(TAG, "Primary audio model failed", e)
+                throw e
+            }
+            shouldFallback = true
+        }
+
+        if (shouldFallback) {
+            val response = withTimeout(FALLBACK_TIMEOUT_MS) {
+                fallbackModel.generateContent(audioPrompt)
+            }
+            val text = response.text
+            if (!text.isNullOrBlank()) {
+                return@withContext text
+            }
+        }
+
+        throw IllegalStateException("Cloud audio AI unavailable")
+    }
 }
 
 class LocalFallbackProvider : AIProvider {
@@ -332,6 +424,47 @@ class AfrinaAiRepository {
         }
 
         val fallbackResponse = localProvider.generateResponse(prompt, characterRole, systemInstructions, memories, languageCode)
+        activeStatus = AiConnectionStatus.LOCAL_FALLBACK
+        return@withContext Pair(fallbackResponse, activeStatus)
+    }
+
+    suspend fun generateAudioResponse(
+        audioBytes: ByteArray,
+        mimeType: String,
+        characterRole: String,
+        systemInstructions: String = "",
+        memories: List<String> = emptyList(),
+        languageCode: String = "FA",
+        referenceVoiceBytes: ByteArray? = null,
+        ownerCallName: String = "سیاوش جان",
+        interruptedContext: String = ""
+    ): Pair<String, AiConnectionStatus> = withContext(Dispatchers.IO) {
+        try {
+            val response = geminiProvider.generateAudioResponse(
+                audioBytes = audioBytes,
+                mimeType = mimeType,
+                characterRole = characterRole,
+                systemInstructions = systemInstructions,
+                memories = memories,
+                languageCode = languageCode,
+                referenceVoiceBytes = referenceVoiceBytes,
+                ownerCallName = ownerCallName,
+                interruptedContext = interruptedContext
+            )
+            activeStatus = AiConnectionStatus.ONLINE_GEMINI
+            return@withContext Pair(response, activeStatus)
+        } catch (e: Exception) {
+            Log.w(TAG, "Gemini audio call failed, using local voice fallback", e)
+        }
+
+        val fallbackPrompt = if (languageCode == "FA") "سلام، تماس صوتی" else "Hello voice call"
+        val fallbackResponse = localProvider.generateResponse(
+            fallbackPrompt,
+            characterRole,
+            systemInstructions,
+            memories,
+            languageCode
+        )
         activeStatus = AiConnectionStatus.LOCAL_FALLBACK
         return@withContext Pair(fallbackResponse, activeStatus)
     }

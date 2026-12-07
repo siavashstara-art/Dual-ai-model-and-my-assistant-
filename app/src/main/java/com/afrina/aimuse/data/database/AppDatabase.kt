@@ -21,9 +21,12 @@ import kotlinx.coroutines.launch
         CinematicScenarioEntity::class,
         BespokeCoutureDraftEntity::class,
         MarketplacePackageEntity::class,
-        LessonEntity::class
+        LessonEntity::class,
+        SalonDirectoryEntity::class,
+        SalonClientEntity::class,
+        BridalPreviewEntity::class
     ],
-    version = 4,
+    version = 6,
     exportSchema = false
 )
 abstract class AfrinaAppDatabase : RoomDatabase() {
@@ -297,6 +300,198 @@ abstract class AfrinaAppDatabase : RoomDatabase() {
                     description = "How to curate a sovereign haute couture wardrobe balancing deep obsidian, champagne gold, and warm ivory.",
                     content = "1. Prioritize natural fabrics (raw silk, velvet, brocade).\n2. Maintain structured, cinematic silhouettes.\n3. Accentuate with bespoke statement gold jewelry.",
                     language = "EN"
+                )
+            )
+
+            // Seed Prominent Tehran Women's & Men's Salons Directory (Hidden Visitor Menu)
+            val tehranSalons = listOf(
+                SalonDirectoryEntity(
+                    name = "سالن زیبایی شبنم نظیف (ویس)",
+                    genderCategory = "زنانه / عروس VIP",
+                    district = "سعادت‌آباد",
+                    address = "تهران، سعادت‌آباد، سرو شرقی، روبه‌روی بانک ایران‌زمین",
+                    phone = "۰۲۱-۲۲۳۶۵۰۱۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا پنج‌شنبه ۱۰ تا ۱۹ (جمعه‌ها با هماهنگی عروس)",
+                    emailOrWebsite = "info@shabnamnazif.example.ir",
+                    instagramHandle = "@shabnamnazif",
+                    telegramHandle = "@shabnamnazif_vip"
+                ),
+                SalonDirectoryEntity(
+                    name = "سالن زیبایی شبنم حضرتی",
+                    genderCategory = "زنانه",
+                    district = "الهیه / فرشته",
+                    address = "تهران، الهیه، خیابان فرشته، نبش فیاضی، ساختمان حجت، طبقه ۱، واحد ۱",
+                    phone = "۰۲۱-۲۲۶۵۴۸۲۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا پنج‌شنبه ۹:۳۰ تا ۱۹:۰۰",
+                    emailOrWebsite = "studio@shabnamhazratii.example.ir",
+                    instagramHandle = "@shabnamhazratii"
+                ),
+                SalonDirectoryEntity(
+                    name = "سالن زیبایی چیترا (Chitra)",
+                    genderCategory = "زنانه / عروس VIP",
+                    district = "الهیه",
+                    address = "تهران، الهیه، خیابان مریم غربی، پلاک ۳۱",
+                    phone = "۰۲۱-۲۲۰۴۷۱۱۰ (قابل ویرایش در بازدید)",
+                    workingHours = "همه‌روزه ۱۰:۰۰ تا ۱۹:۳۰",
+                    emailOrWebsite = "booking@chitra-beauty.example.ir",
+                    instagramHandle = "@chitra.beauty.salon"
+                ),
+                SalonDirectoryEntity(
+                    name = "سالن زیبایی مونا یزدانی",
+                    genderCategory = "زنانه",
+                    district = "سعادت‌آباد",
+                    address = "تهران، سعادت‌آباد، ضلع جنوب غربی چهارراه سرو، ساختمان ۴۲، طبقه اول",
+                    phone = "۰۲۱-۲۲۰۸۹۳۴۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا پنج‌شنبه ۱۰:۰۰ تا ۲۰:۰۰",
+                    emailOrWebsite = "contact@monayazdani.example.ir",
+                    instagramHandle = "@monayazdani_beautycenter"
+                ),
+                SalonDirectoryEntity(
+                    name = "سالن زیبایی مریم رئوف",
+                    genderCategory = "زنانه / عروس VIP",
+                    district = "زعفرانیه",
+                    address = "تهران، زعفرانیه، خیابان «ب»، کوچه هشتم، پلاک ۳",
+                    phone = "۰۲۱-۲۲۴۱۸۷۵۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا پنج‌شنبه ۱۰:۰۰ تا ۱۹:۰۰",
+                    emailOrWebsite = "vip@maryamraoof.example.ir",
+                    instagramHandle = "@maryamraoof_salon"
+                ),
+                SalonDirectoryEntity(
+                    name = "سالن زیبایی مینا کریمی",
+                    genderCategory = "زنانه",
+                    district = "سعادت‌آباد",
+                    address = "تهران، سعادت‌آباد، بین میدان کتاب و چهارراه سرو، پلاک ۸۰، طبقه ۵",
+                    phone = "۰۲۱-۲۲۱۱۶۲۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا پنج‌شنبه ۱۰:۰۰ تا ۱۹:۳۰",
+                    emailOrWebsite = "info@minakarimi.example.ir",
+                    instagramHandle = "@minakarimi_beauty"
+                ),
+                SalonDirectoryEntity(
+                    name = "سالن زیبایی چم (Cham)",
+                    genderCategory = "زنانه",
+                    district = "سعادت‌آباد",
+                    address = "تهران، سعادت‌آباد، میدان فرهنگ، بلوار ۲۴ متری، نبش کوچه چهارم شرقی",
+                    phone = "۰۲۱-۲۲۳۵۹۸۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "همه‌روزه به‌جز ایام خاص ۱۰:۰۰ تا ۱۹:۰۰",
+                    emailOrWebsite = "hello@chambeauty.example.ir",
+                    instagramHandle = "@chambeautysalon"
+                ),
+                SalonDirectoryEntity(
+                    name = "سالن زیبایی سی‌ده و دورا",
+                    genderCategory = "زنانه / عروس VIP",
+                    district = "فرشته",
+                    address = "تهران، خیابان فرشته، ساختمان مدرن الهیه، طبقه ۳ اداری",
+                    phone = "۰۲۱-۲۲۰۲۳۵۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا پنج‌شنبه ۱۰:۰۰ تا ۱۹:۰۰",
+                    emailOrWebsite = "atelier@devora-cide.example.ir",
+                    instagramHandle = "@cide_beauty_salon"
+                ),
+                SalonDirectoryEntity(
+                    name = "پیرایش و گریم داماد حمید بخشی (زعفرانیه)",
+                    genderCategory = "مردانه VIP",
+                    district = "زعفرانیه",
+                    address = "تهران، زعفرانیه، محدوده میدان الف، پلاک ویژه پیرایش VIP",
+                    phone = "۰۲۱-۲۲۴۲۳۱۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا جمعه ۱۱:۰۰ تا ۲۱:۳۰",
+                    emailOrWebsite = "vip@hamidbakhshi.example.ir",
+                    instagramHandle = "@hamidbakhshi"
+                ),
+                SalonDirectoryEntity(
+                    name = "پیرایش مردانه حمید بخشی (سعادت‌آباد)",
+                    genderCategory = "مردانه VIP",
+                    district = "سعادت‌آباد",
+                    address = "تهران، سعادت‌آباد، بلوار دریا، مجموعه تخصصی هیرکات و داماد",
+                    phone = "۰۲۱-۸۸۶۹۲۴۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "همه‌روزه ۱۰:۳۰ تا ۲۲:۰۰",
+                    emailOrWebsite = "booking@hamidbakhshi.example.ir",
+                    instagramHandle = "@hamidbakhshi_barber"
+                ),
+                SalonDirectoryEntity(
+                    name = "آرایشگاه مردانه شاهکار سعادت‌آباد",
+                    genderCategory = "مردانه",
+                    district = "سعادت‌آباد",
+                    address = "تهران، سعادت‌آباد، علامه جنوبی، نبش خیابان اصلی",
+                    phone = "۰۲۱-۸۸۵۶۴۷۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا جمعه ۱۰:۰۰ تا ۲۱:۰۰",
+                    emailOrWebsite = "desk@shahkarbarber.example.ir",
+                    instagramHandle = "@shahkar_barber"
+                ),
+                SalonDirectoryEntity(
+                    name = "سالن تخصصی آقایان داتیس",
+                    genderCategory = "مردانه",
+                    district = "شهرک غرب / سعادت‌آباد",
+                    address = "تهران، سعادت‌آباد، بلوار سرو غربی، بخش VIP داماد",
+                    phone = "۰۲۱-۲۲۱۲۴۵۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا پنج‌شنبه ۱۰:۰۰ تا ۲۱:۳۰ | جمعه ۱۱ تا ۱۸",
+                    emailOrWebsite = "info@datis-men.example.ir",
+                    instagramHandle = "@datis_barbershop"
+                ),
+                SalonDirectoryEntity(
+                    name = "جردن وی‌آی‌پی باربر (Jordan VIP)",
+                    genderCategory = "مردانه VIP",
+                    district = "جردن (نلسون ماندلا)",
+                    address = "تهران، بلوار نلسون ماندلا (جردن)، کوچه گلشهر، برج اداری تجاری",
+                    phone = "۰۲۱-۲۲۰۵۸۹۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا جمعه ۱۰:۳۰ تا ۲۲:۰۰",
+                    emailOrWebsite = "concierge@jordanvip.example.ir",
+                    instagramHandle = "@jordan_vip_barber"
+                ),
+                SalonDirectoryEntity(
+                    name = "فرشته رویال گرومینگ (Fereshteh Grooming)",
+                    genderCategory = "مردانه VIP",
+                    district = "فرشته",
+                    address = "تهران، خیابان فرشته، روبه‌روی سام سنتر، طبقه ۲",
+                    phone = "۰۲۱-۲۲۶۱۷۳۰۰ (قابل ویرایش در بازدید)",
+                    workingHours = "شنبه تا جمعه ۱۱:۰۰ تا ۲۱:۰۰",
+                    emailOrWebsite = "men@fereshtehgrooming.example.ir",
+                    instagramHandle = "@fereshteh_grooming"
+                )
+            )
+            tehranSalons.forEach { dao.insertSalon(it) }
+
+            // Seed Salon Client Retention ("مشتری‌برگردان") sample entries
+            val dayMs = 86_400_000L
+            val now = System.currentTimeMillis()
+            dao.insertSalonClient(
+                SalonClientEntity(
+                    fullName = "مهسا کریمی (عروس VIP)",
+                    phone = "09120001122",
+                    gender = "خانم",
+                    preferredStylist = "دریا — میکاپ و بالیاژ",
+                    lastService = "بالیاژ کارامل و ریشه‌گیری + پروتئین‌تراپی",
+                    lastVisitMillis = now - 42L * dayMs,
+                    returnCycleDays = 30,
+                    visitCount = 4,
+                    loyaltyPoints = 480,
+                    notes = "علاقه‌مند به رنگ گرم شامپاینی و میکاپ خلیجی"
+                )
+            )
+            dao.insertSalonClient(
+                SalonClientEntity(
+                    fullName = "امیرحسین رضایی (پکیج داماد)",
+                    phone = "09120003344",
+                    gender = "آقا",
+                    preferredStylist = "سارا — استایلینگ آقایان",
+                    lastService = "فید کلاسیک + طراحی ریش + فیشیال پوست",
+                    lastVisitMillis = now - 25L * dayMs,
+                    returnCycleDays = 20,
+                    visitCount = 6,
+                    loyaltyPoints = 650,
+                    notes = "مشتری وفادار ماهیانه فید و پاکسازی پوست"
+                )
+            )
+            dao.insertSalonClient(
+                SalonClientEntity(
+                    fullName = "نگار احمدی",
+                    phone = "09120005566",
+                    gender = "خانم",
+                    preferredStylist = "دریا — شینیون و عروس",
+                    lastService = "کاشت مژه ابریشمی و طراحی ناخن",
+                    lastVisitMillis = now - 12L * dayMs,
+                    returnCycleDays = 21,
+                    visitCount = 2,
+                    loyaltyPoints = 220,
+                    notes = "زمان ترمیم بعدی هفته آینده است"
                 )
             )
         }

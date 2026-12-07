@@ -14,7 +14,8 @@ data class AICharacterEntity(
     val avatarType: String, // "Eastern" or "Western"
     val systemInstructions: String = "",
     val languages: String = "FA, EN, AR",
-    val canSpawnSubAgents: Boolean = true
+    val canSpawnSubAgents: Boolean = true,
+    val customAvatarPhotoUri: String = ""
 )
 
 enum class MemoryTier {
@@ -144,4 +145,50 @@ data class LessonEntity(
     val content: String,
     val language: String = "FA", // "FA", "EN", "AR"
     val isCompleted: Boolean = false
+)
+
+@Entity(tableName = "tehran_salons")
+data class SalonDirectoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val genderCategory: String, // "Women" (زنانه), "Men" (مردانه), "VIP Bridal & Groom" (زنانه/مردانه VIP)
+    val district: String, // الهیه، فرشته، زعفرانیه، سعادت‌آباد، جردن، شهرک غرب
+    val address: String,
+    val phone: String,
+    val workingHours: String, // ایام و ساعات پذیرایی
+    val emailOrWebsite: String,
+    val instagramHandle: String,
+    val telegramHandle: String = "",
+    val exteriorPhotoUri: String = "",
+    val interiorPhotoUri: String = "",
+    val brandVibeSummary: String = "",
+    val isCustomAdded: Boolean = false,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "salon_clients")
+data class SalonClientEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fullName: String,
+    val phone: String,
+    val gender: String, // "خانم" / "آقا"
+    val preferredStylist: String,
+    val lastService: String,
+    val lastVisitMillis: Long,
+    val returnCycleDays: Int = 30,
+    val visitCount: Int = 1,
+    val loyaltyPoints: Int = 100,
+    val notes: String = "",
+    val lastWinBackMessage: String = ""
+)
+
+@Entity(tableName = "bridal_previews")
+data class BridalPreviewEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val brideGownStyle: String,
+    val groomSuitStyle: String,
+    val weddingSceneKey: String,
+    val weddingSceneLabel: String,
+    val savedImagePath: String,
+    val createdAt: Long = System.currentTimeMillis()
 )

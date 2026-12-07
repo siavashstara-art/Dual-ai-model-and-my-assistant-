@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="salon_photos" path="salon_photos/" />
+    <files-path name="bridal_previews" path="bridal_previews/" />
+    <cache-path name="camera_cache" path="camera_cache/" />
+</paths>

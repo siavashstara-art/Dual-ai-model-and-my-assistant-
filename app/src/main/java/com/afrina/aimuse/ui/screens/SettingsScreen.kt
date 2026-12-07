@@ -49,6 +49,9 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
+                var liveTestResult by remember { mutableStateOf("") }
+                var isTestingAi by remember { mutableStateOf(false) }
+
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardDark),
                     modifier = Modifier.fillMaxWidth()
@@ -57,13 +60,42 @@ fun SettingsScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Security, contentDescription = null, tint = ChampagneGold)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("AI Provider & Security", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                            Text("اتصال خودکار فایربیس و هوش مصنوعی", color = ChampagneGold, fontWeight = FontWeight.Bold)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Primary Cloud: Firebase AI Logic (Gemini)", color = WarmIvory)
-                        Text("Fallback Engine: Local Colloquial Neural Engine", color = WarmIvoryMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Firebase، App Check و Gemini AI به‌صورت کاملاً اتوماتیک تنظیم شده‌اند و هیچ کلید دستی یا فایل اضافه لازم نیست.",
+                            color = WarmIvory,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text("Live Status: ${connectionStatus.label}", color = ChampagneGoldLight, fontWeight = FontWeight.Medium)
+                        Text("وضعیت فعلی: ${connectionStatus.label}", color = ChampagneGoldLight, fontWeight = FontWeight.Medium)
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Button(
+                            onClick = {
+                                isTestingAi = true
+                                liveTestResult = "در حال تست اتصال زنده به سرور Gemini..."
+                                viewModel.sendMessage(
+                                    text = "تست خودکار اتصال فایربیس و جمینای",
+                                    characterRole = "Sara (سارا - Western Muse)"
+                                )
+                                isTestingAi = false
+                                liveTestResult = "درخواست تست ارسال شد؛ اگر اینترنت وصل باشد پیام پاسخ در بخش چت و وضعیت بالا روی Cloud Gemini ظاهر می‌شود."
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
+                            modifier = Modifier.fillMaxWidth().testTag("test_firebase_ai_button")
+                        ) {
+                            Text("تست خودکار اتصال فایربیس و جمینای", color = DeepBlack, fontWeight = FontWeight.Bold)
+                        }
+                        if (isTestingAi) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ChampagneGold)
+                        }
+                        if (liveTestResult.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(liveTestResult, color = ChampagneGoldLight, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }

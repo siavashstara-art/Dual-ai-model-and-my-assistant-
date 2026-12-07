@@ -5,6 +5,8 @@ import com.afrina.aimuse.data.database.AICharacterEntity
 import com.afrina.aimuse.data.database.CharacterMemoryEntity
 import com.afrina.aimuse.data.database.MemoryTier
 import com.afrina.aimuse.data.database.TaskRecordEntity
+import com.afrina.aimuse.model.PersonalityCatalog
+import com.afrina.aimuse.network.UserVoiceProfile
 import com.afrina.aimuse.ui.components.STUDIO_ENVIRONMENTS
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -132,5 +134,64 @@ class AfrinaUnitTests {
 
         assertTrue(daryaReply.contains("دریا:"))
         assertTrue(saraReply.contains("سارا:"))
+    }
+
+    @Test
+    fun testPersonalityArchetypesAndObedientTurnDefaults() {
+        assertEquals(5, PersonalityCatalog.daryaArchetypes.size)
+        assertEquals(5, PersonalityCatalog.saraArchetypes.size)
+        assertNotEquals(
+            PersonalityCatalog.findById("eastern_muse", "darya_playful_witty").titleFa,
+            PersonalityCatalog.findById("eastern_muse", "darya_royal_warm").titleFa
+        )
+        val profile = UserVoiceProfile()
+        assertTrue(profile.obedientPartnerMode)
+        assertTrue(profile.autoBargeInEnabled)
+        assertTrue(profile.turnPatienceSeconds >= 2.5f)
+    }
+
+    @Test
+    fun testMasterVsClientEditionLocks() {
+        val master = com.afrina.aimuse.model.AppEditionConfig(
+            editionMode = com.afrina.aimuse.model.AppEditionMode.MASTER,
+            allowAiSelfModification = true
+        )
+        assertTrue(master.effectiveCanSelfModify)
+
+        val clientCustom = com.afrina.aimuse.model.AppEditionConfig(
+            editionMode = com.afrina.aimuse.model.AppEditionMode.CLIENT_CUSTOM,
+            clientName = "Luxury Client",
+            allowAiSelfModification = true, // even if requested true, CLIENT_CUSTOM must enforce false
+            allowExternalCodingAssistant = true
+        )
+        assertTrue(!clientCustom.effectiveCanSelfModify)
+        assertTrue(clientCustom.allowExternalCodingAssistant)
+        val manifest = clientCustom.exportClientManifestJson()
+        assertTrue(manifest.contains("\"aiSelfModificationAllowed\": false"))
+        assertTrue(manifest.contains("\"externalIdeAndGitHubCodingAllowed\": true"))
+    }
+
+    @Test
+    fun testSalonDirectoryAndWeddingScenes() {
+        val salon = com.afrina.aimuse.data.database.SalonDirectoryEntity(
+            id = 1L,
+            name = "سالن زیبایی شبنم نظیف",
+            genderCategory = "زنانه / عروس VIP",
+            district = "سعادت‌آباد",
+            address = "تهران، سعادت‌آباد",
+            phone = "02122365010",
+            workingHours = "10 تا 19",
+            emailOrWebsite = "info@shabnam.ir",
+            instagramHandle = "@shabnam"
+        )
+        assertEquals("سعادت‌آباد", salon.district)
+        assertTrue("زنانه" in salon.genderCategory)
+
+        val scenes = com.afrina.aimuse.ai.WeddingSceneCatalog.scenes
+        assertEquals(4, scenes.size)
+        assertTrue(scenes.any { it.key == "hall_entrance" })
+        assertTrue(scenes.any { it.key == "wedding_car" })
+        assertTrue(scenes.any { it.key == "hall_stage" })
+        assertTrue(scenes.any { it.key == "romantic_dance" })
     }
 }

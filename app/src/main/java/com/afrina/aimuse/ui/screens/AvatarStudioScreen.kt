@@ -1,6 +1,7 @@
 package com.afrina.aimuse.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,24 +9,28 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.afrina.aimuse.R
 import com.afrina.aimuse.data.database.AvatarConfigEntity
 import com.afrina.aimuse.ui.components.STUDIO_ENVIRONMENTS
 import com.afrina.aimuse.ui.components.drawEnvironmentBackdrop
@@ -40,6 +45,8 @@ fun AvatarStudioScreen(
 ) {
     val selectedCharId by viewModel.selectedCharacterId.collectAsState()
     val avatarConfig by viewModel.avatarConfig.collectAsState()
+    val autoStyleEnabled by viewModel.autoStyleEnabled.collectAsState()
+    val autonomousStyleSummary by viewModel.autonomousStyleSummary.collectAsState()
 
     val environments = STUDIO_ENVIRONMENTS
 
@@ -97,22 +104,35 @@ fun AvatarStudioScreen(
 
     var outfitName by remember(avatarConfig) { mutableStateOf(avatarConfig?.outfitName ?: "Royal Gold Silk Gown") }
     var outfitColor by remember(avatarConfig) { mutableStateOf(avatarConfig?.outfitColor ?: "Champagne Gold") }
-    var selectedWig by remember { mutableStateOf(wigOptions.first().first) }
+    var selectedWig by remember(avatarConfig) { mutableStateOf(avatarConfig?.hairstyle ?: wigOptions.first().first) }
     var selectedWigColor by remember { mutableStateOf(wigOptions.first().second) }
     var selectedLens by remember { mutableStateOf(lensOptions.first()) }
     var selectedSkinTone by remember { mutableStateOf(skinToneOptions.first()) }
     var selectedSilhouette by remember { mutableStateOf(silhouetteOptions.first()) }
-    var curvatureFactor by remember { mutableFloatStateOf(1.25f) } // Hourglass / Curvaceous scale
-    var jewelry by remember(avatarConfig) { mutableStateOf(avatarConfig?.jewelry ?: "Diamond & Gold Diadem") }
+    var curvatureFactor by remember { mutableFloatStateOf(1.25f) }
     var environment by remember(avatarConfig) { mutableStateOf(avatarConfig?.environment ?: "Haute Couture Showroom") }
     var presetStatus by remember { mutableStateOf("") }
+
+    val avatarDrawable = if (selectedCharId == "eastern_muse") {
+        R.drawable.img_darya_avatar
+    } else {
+        R.drawable.img_sara_avatar
+    }
+
+    val outfitColorObj = when (outfitColor) {
+        "Champagne Gold" -> ChampagneGold
+        "Obsidian Black" -> Color(0xFF18181E)
+        "Warm Ivory" -> WarmIvory
+        "Emerald Green" -> Color(0xFF1B4D3E)
+        else -> Color(0xFF7E1929)
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Full-Body Avatar Studio", color = ChampagneGold) },
+                title = { Text("استودیوی آواتار تمام‌قد", color = ChampagneGold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("avatar_back_button")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ChampagneGold)
                     }
                 },
@@ -139,10 +159,12 @@ fun AvatarStudioScreen(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (selectedCharId == "eastern_muse") ChampagneGold else CardDark
                         ),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("avatar_select_darya")
                     ) {
                         Text(
-                            "Darya (دریا)",
+                            "دریا (Darya)",
                             color = if (selectedCharId == "eastern_muse") DeepBlack else WarmIvory,
                             fontWeight = FontWeight.Bold
                         )
@@ -153,10 +175,12 @@ fun AvatarStudioScreen(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (selectedCharId == "western_muse") ChampagneGold else CardDark
                         ),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("avatar_select_sara")
                     ) {
                         Text(
-                            "Sara (سارا)",
+                            "سارا (Sara)",
                             color = if (selectedCharId == "western_muse") DeepBlack else WarmIvory,
                             fontWeight = FontWeight.Bold
                         )
@@ -164,7 +188,50 @@ fun AvatarStudioScreen(
                 }
             }
 
-            // Full-Body Canvas Rendering with Curvaceous / Hourglass Silhouette
+            // Autonomous Wardrobe & Accessories Picker Card
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.6f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("انتخاب خودکار لباس و اکسسوری توسط آواتار", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "لازم نیست خودت همیشه انتخاب کنی؛ آواتارها بر اساس حال‌وهوا و کمدشون استایل می‌چینن.",
+                                    color = WarmIvoryMuted,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Switch(
+                                checked = autoStyleEnabled,
+                                onCheckedChange = { viewModel.setAutoStyleEnabled(it) },
+                                colors = SwitchDefaults.colors(checkedThumbColor = ChampagneGold)
+                            )
+                        }
+                        Button(
+                            onClick = { viewModel.letAvatarChooseStyle(selectedCharId) },
+                            colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
+                            modifier = Modifier.fillMaxWidth().testTag("avatar_auto_choose_button")
+                        ) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = DeepBlack)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("بگذار خودش از کمد لباس و استایل جدید بچیند!", color = DeepBlack, fontWeight = FontWeight.Bold)
+                        }
+                        if (autonomousStyleSummary.isNotEmpty()) {
+                            Text(autonomousStyleSummary, color = ChampagneGoldLight, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+
+            // Full-Body Avatar Showcase over Rich Virtual Scene Backdrop
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardDark),
@@ -175,7 +242,7 @@ fun AvatarStudioScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = if (selectedCharId == "eastern_muse") "Darya (دریا) - Haute Couture Curvaceous Silhouette" else "Sara (سارا) - Tech Executive Curvaceous Silhouette",
+                            text = if (selectedCharId == "eastern_muse") "دریا (Darya) - نمای زنده استودیوی مد" else "سارا (Sara) - نمای زنده استودیوی تک و مد",
                             style = MaterialTheme.typography.titleMedium,
                             color = ChampagneGoldLight,
                             fontWeight = FontWeight.Bold
@@ -185,139 +252,102 @@ fun AvatarStudioScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(300.dp)
-                                .background(SurfaceDark, shape = RoundedCornerShape(12.dp))
-                                .border(1.dp, ChampagneGold, shape = RoundedCornerShape(12.dp)),
+                                .height(350.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(SurfaceDark)
+                                .border(1.5.dp, ChampagneGold, shape = RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center
                         ) {
+                            // Background scene canvas
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val w = size.width
-
-                                // Virtual Environment Rich Scene Backdrop
                                 drawEnvironmentBackdrop(environment)
+                            }
 
-                                val centerX = w / 2
-
-                                // Head & Neck with Selected Skin Tone
-                                drawCircle(
-                                    color = selectedSkinTone.second,
-                                    radius = 28f,
-                                    center = Offset(centerX, 60f)
-                                )
-
-                                // Eye Contact Lenses (Colored Iris dots)
-                                drawCircle(
-                                    color = selectedLens.second,
-                                    radius = 3.5f,
-                                    center = Offset(centerX - 10f, 60f)
-                                )
-                                drawCircle(
-                                    color = selectedLens.second,
-                                    radius = 3.5f,
-                                    center = Offset(centerX + 10f, 60f)
-                                )
-
-                                // Selected Wig / Hair
-                                drawArc(
-                                    color = selectedWigColor,
-                                    startAngle = 180f,
-                                    sweepAngle = 180f,
-                                    useCenter = true,
-                                    topLeft = Offset(centerX - 32f, 32f),
-                                    size = Size(64f, 54f)
-                                )
-                                // Long flowing hair strands down the sides
-                                drawRect(
-                                    color = selectedWigColor,
-                                    topLeft = Offset(centerX - 30f, 60f),
-                                    size = Size(8f, 55f)
-                                )
-                                drawRect(
-                                    color = selectedWigColor,
-                                    topLeft = Offset(centerX + 22f, 60f),
-                                    size = Size(8f, 55f)
-                                )
-
-                                // Crown / Diadem
-                                if (selectedCharId == "eastern_muse") {
-                                    drawArc(
-                                        color = ChampagneGold,
-                                        startAngle = 190f,
-                                        sweepAngle = 160f,
-                                        useCenter = false,
-                                        topLeft = Offset(centerX - 24f, 26f),
-                                        size = Size(48f, 22f)
+                            // Subtle radial spotlight matching chosen outfit color
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.radialGradient(
+                                            colors = listOf(
+                                                outfitColorObj.copy(alpha = 0.24f),
+                                                Color.Transparent
+                                            )
+                                        )
                                     )
-                                }
+                            )
 
-                                // Outfit Color
-                                val outfitColorObj = when (outfitColor) {
-                                    "Champagne Gold" -> ChampagneGold
-                                    "Obsidian Black" -> Color(0xFF18181E)
-                                    "Warm Ivory" -> WarmIvory
-                                    "Emerald Green" -> Color(0xFF1B4D3E)
-                                    else -> Color(0xFF7E1929)
-                                }
+                            // Full-body photographic muse artwork
+                            Image(
+                                painter = painterResource(id = avatarDrawable),
+                                contentDescription = if (selectedCharId == "eastern_muse") "آواتار تمام‌قد دریا" else "آواتار تمام‌قد سارا",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(top = 12.dp, bottom = 54.dp)
+                                    .graphicsLayer {
+                                        scaleX = 0.88f + (curvatureFactor - 1.0f) * 0.45f
+                                        scaleY = 0.96f
+                                    }
+                            )
 
-                                // Curvaceous / Hourglass Silhouette Path
-                                // Dynamic bust curves, cinched waist, and flared hips
-                                val bustRadius = 26f * curvatureFactor
-                                val waistRadius = 15f / (curvatureFactor * 0.9f)
-                                val hipRadius = 34f * curvatureFactor
-
-                                val bodyPath = Path().apply {
-                                    moveTo(centerX - bustRadius, 92f)
-                                    // Bust curve
-                                    cubicTo(
-                                        centerX - bustRadius - 8f, 105f,
-                                        centerX - bustRadius, 120f,
-                                        centerX - waistRadius, 135f // Cinched waist
-                                    )
-                                    // Hip & Thigh flare
-                                    cubicTo(
-                                        centerX - hipRadius, 155f,
-                                        centerX - hipRadius - 10f, 180f,
-                                        centerX - (hipRadius + 8f), 240f
-                                    )
-                                    // Bottom hem
-                                    lineTo(centerX + (hipRadius + 8f), 240f)
-                                    // Right Hip & Thigh curve
-                                    cubicTo(
-                                        centerX + hipRadius + 10f, 180f,
-                                        centerX + hipRadius, 155f,
-                                        centerX + waistRadius, 135f // Cinched waist
-                                    )
-                                    // Right Bust curve
-                                    cubicTo(
-                                        centerX + bustRadius, 120f,
-                                        centerX + bustRadius + 8f, 105f,
-                                        centerX + bustRadius, 92f
-                                    )
-                                    close()
-                                }
-
-                                drawPath(
-                                    path = bodyPath,
-                                    color = outfitColorObj
+                            // Top badge strip showing lens + hair swatch
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(10.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(DeepBlack.copy(alpha = 0.72f))
+                                    .border(1.dp, ChampagneGold.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(selectedLens.second)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(selectedWigColor)
+                                        .border(0.5.dp, WarmIvoryMuted, CircleShape)
+                                )
+                                Text(
+                                    text = environment,
+                                    color = ChampagneGoldLight,
+                                    style = MaterialTheme.typography.labelSmall
                                 )
                             }
 
+                            // Bottom caption bar with gradient scrim
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(8.dp),
+                                    .fillMaxWidth()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(Color.Transparent, DeepBlack.copy(alpha = 0.9f))
+                                        )
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = "$outfitName | Lens: ${selectedLens.first.split(" (").first()} | Hair: ${selectedWig.split(" (").first()}",
+                                    text = "$outfitName | ${selectedLens.first.split(" (").first()}",
                                     color = WarmIvory,
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "Silhouette: Hourglass (${(curvatureFactor * 100).toInt()}%) | Complexion: ${selectedSkinTone.first.split(" (").first()}",
+                                    text = "تناسب اندام: ${(curvatureFactor * 100).toInt()}% | رنگ پوست: ${selectedSkinTone.first.split(" (").first()}",
                                     color = ChampagneGoldLight,
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = MaterialTheme.typography.labelSmall,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }

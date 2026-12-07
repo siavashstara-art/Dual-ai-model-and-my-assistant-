@@ -23,6 +23,11 @@ sealed class Screen(val route: String) {
     data object TaskCoordinator : Screen("task_coordinator")
     data object AgentFactory : Screen("agent_factory")
     data object Integrations : Screen("integrations")
+    data object Guide : Screen("guide")
+    data object VisitorSalonDirectory : Screen("visitor_salon_directory")
+    data object BridalVirtualStudio : Screen("bridal_virtual_studio")
+    data object SalonCrm : Screen("salon_crm")
+    data object ExecutiveSecretary : Screen("executive_secretary")
 }
 
 @Composable
@@ -30,7 +35,9 @@ fun AfrinaNavGraph(navController: NavHostController, viewModel: AfrinaViewModel)
     NavHost(navController = navController, startDestination = Screen.Welcome.route) {
         composable(Screen.Welcome.route) {
             WelcomeScreen(
-                onEnterStudio = { navController.navigate(Screen.Dashboard.route) }
+                onEnterStudio = { navController.navigate(Screen.Dashboard.route) },
+                onOpenGuide = { navController.navigate(Screen.Guide.route) },
+                onOpenVisitorDirectory = { navController.navigate(Screen.VisitorSalonDirectory.route) }
             )
         }
         composable(Screen.Dashboard.route) {
@@ -60,7 +67,8 @@ fun AfrinaNavGraph(navController: NavHostController, viewModel: AfrinaViewModel)
         composable(Screen.BeautyStudio.route) {
             BeautyStudioScreen(
                 viewModel = viewModel,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenBridalStudio = { navController.navigate(Screen.BridalVirtualStudio.route) }
             )
         }
         composable(Screen.AiChat.route) {
@@ -113,6 +121,43 @@ fun AfrinaNavGraph(navController: NavHostController, viewModel: AfrinaViewModel)
         }
         composable(Screen.Integrations.route) {
             IntegrationsScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onOpenVisitorDirectory = { navController.navigate(Screen.VisitorSalonDirectory.route) }
+            )
+        }
+        composable(Screen.Guide.route) {
+            GuideScreen(
+                onBack = { navController.popBackStack() },
+                onNavigate = { route -> navController.navigate(route) }
+            )
+        }
+        composable(Screen.VisitorSalonDirectory.route) {
+            VisitorSalonDirectoryScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onCustomizedShowDashboard = {
+                    navController.navigate(Screen.Dashboard.route) {
+                        popUpTo(Screen.Dashboard.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(Screen.BridalVirtualStudio.route) {
+            BridalVirtualStudioScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.SalonCrm.route) {
+            SalonCrmScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.ExecutiveSecretary.route) {
+            ExecutiveSecretaryScreen(
+                viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )
         }

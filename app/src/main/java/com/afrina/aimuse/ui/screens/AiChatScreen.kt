@@ -3,6 +3,7 @@ package com.afrina.aimuse.ui.screens
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -16,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.afrina.aimuse.model.PersonalityCatalog
+import com.afrina.aimuse.network.UserVoiceProfile
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
 import com.afrina.aimuse.ui.viewmodel.AppLanguage
@@ -33,6 +36,12 @@ fun AiChatScreen(
     val connectionStatus by viewModel.connectionStatus.collectAsState()
     val isGenerating by viewModel.isGenerating.collectAsState()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
+    val voiceProfile by viewModel.voiceProfile.collectAsState(initial = UserVoiceProfile())
+    val activeArchetypes = remember(selectedCharId) { PersonalityCatalog.archetypesFor(selectedCharId) }
+    val activeArchetypeId = if (selectedCharId == "eastern_muse") voiceProfile.daryaPersonalityId else voiceProfile.saraPersonalityId
+    val activeArchetype = remember(selectedCharId, activeArchetypeId) {
+        PersonalityCatalog.findById(selectedCharId, activeArchetypeId)
+    }
     var inputText by remember { mutableStateOf("") }
     var ttsReady by remember { mutableStateOf(false) }
 
@@ -57,8 +66,8 @@ fun AiChatScreen(
             AppLanguage.EN -> Locale.US
         }
         tts.setLanguage(locale)
-        tts.setPitch(if (selectedCharId == "eastern_muse") 1.12f else 0.98f)
-        tts.setSpeechRate(if (selectedCharId == "eastern_muse") 0.95f else 1.02f)
+        tts.setPitch(activeArchetype.ttsPitch)
+        tts.setSpeechRate(activeArchetype.ttsSpeechRate)
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chat_tts_${System.currentTimeMillis()}")
     }
 
@@ -123,6 +132,23 @@ fun AiChatScreen(
                         "سارا (Sara)",
                         color = if (selectedCharId == "western_muse") DeepBlack else WarmIvory,
                         fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(activeArchetypes) { archetype ->
+                    val isSel = archetype.id == activeArchetypeId
+                    FilterChip(
+                        selected = isSel,
+                        onClick = { viewModel.setCharacterPersonality(selectedCharId, archetype.id) },
+                        label = { Text(archetype.titleFa, color = if (isSel) DeepBlack else WarmIvory, style = MaterialTheme.typography.bodySmall) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
                     )
                 }
             }

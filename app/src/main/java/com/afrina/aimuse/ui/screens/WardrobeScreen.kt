@@ -36,6 +36,8 @@ fun WardrobeScreen(
 
     val bespokeDrafts by viewModel.coutureDrafts.collectAsState(initial = emptyList())
     val marketplacePackages by viewModel.marketplacePackages.collectAsState(initial = emptyList())
+    val selectedCharId by viewModel.selectedCharacterId.collectAsState()
+    val autonomousStyleSummary by viewModel.autonomousStyleSummary.collectAsState()
 
     var selectedCategory by remember { mutableStateOf(categories.first()) }
     var bespokePrompt by remember { mutableStateOf("") }
@@ -46,7 +48,7 @@ fun WardrobeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Haute Couture & Style Marketplace", color = ChampagneGold) },
+                title = { Text("کمد لباس، اکسسوری و بازارچه", color = ChampagneGold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ChampagneGold)
@@ -64,6 +66,50 @@ fun WardrobeScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Autonomous Avatar Choice Card
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, ChampagneGold),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "قدرت انتخاب مستقل دریا و سارا از کمد لباس و اکسسوری",
+                            color = ChampagneGold,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "این دو شخصیت می‌توانند آزادانه از بین ۱۷ کلکسیون لباس، اکسسوری، جواهرات و لوکیشن‌ها بدون نیاز به انتخاب دستی شما استایل امروزشان را برگزینند.",
+                            color = WarmIvoryMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = { viewModel.letAvatarChooseStyle("eastern_muse") },
+                                colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("دریا انتخاب کنه", color = DeepBlack, fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = { viewModel.letAvatarChooseStyle("western_muse") },
+                                colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("سارا انتخاب کنه", color = DeepBlack, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        if (autonomousStyleSummary.isNotEmpty()) {
+                            Text(autonomousStyleSummary, color = ChampagneGoldLight, style = MaterialTheme.typography.bodySmall)
+                        } else if (selectedCharId.isNotEmpty()) {
+                            Text("برای دیدن انتخاب مستقل فعلی یکی از دکمه‌ها را بزن.", color = WarmIvoryMuted, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+
             // Generative Haute Couture Studio Section
             item {
                 Card(

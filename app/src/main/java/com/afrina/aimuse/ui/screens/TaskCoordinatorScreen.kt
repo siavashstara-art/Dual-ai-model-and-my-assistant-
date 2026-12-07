@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,15 +28,17 @@ fun TaskCoordinatorScreen(
     onBack: () -> Unit
 ) {
     val tasks by viewModel.tasks.collectAsState(initial = emptyList())
+    val coroutineScope = rememberCoroutineScope()
     var taskTitle by remember { mutableStateOf("") }
     var assignedChar by remember { mutableStateOf("Both") }
     var taskSummary by remember { mutableStateOf("") }
     var selfHealingStatus by remember { mutableStateOf("") }
+    var isAnalyzingCode by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Multi-Agent Coordinator & Self-Healing", color = ChampagneGold) },
+                title = { Text("هماهنگی تیمی و دکتر کد AI", color = ChampagneGold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ChampagneGold)
@@ -53,7 +56,7 @@ fun TaskCoordinatorScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Autonomous Self-Improvement & Bug Fixing Module
+            // Autonomous Self-Improvement & Bug Fixing Module (Real Gemini Analysis)
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardDark),
@@ -66,7 +69,7 @@ fun TaskCoordinatorScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "SELF-DIAGNOSIS & CODE REPAIR",
+                                text = "عیب‌یابی و ارتقای هوشمند (سارا)",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = ChampagneGoldLight,
                                 fontWeight = FontWeight.Bold
@@ -75,7 +78,7 @@ fun TaskCoordinatorScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Western Muse inspects codebase integrity, analyzes runtime diagnostics, generates Kotlin/Compose optimizations, and auto-repairs project bugs.",
+                            text = "سارا با موتور جمینای معماری برنامه (Room، ViewModel، Voice/Video و اتصالات) رو بررسی و پیشنهاد اصلاح واقعی تولید می‌کنه.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = WarmIvoryMuted
                         )
@@ -87,12 +90,21 @@ fun TaskCoordinatorScreen(
                         ) {
                             Button(
                                 onClick = {
-                                    viewModel.coordinateMultiAgentTask(
-                                        title = "Autonomous Code & Memory Diagnostic",
-                                        assignedChoice = "Western Muse",
-                                        taskSummary = "Scan Room database DAOs, ViewModel state flow, and Compose UI trees for memory leaks and performance optimizations."
-                                    )
-                                    selfHealingStatus = "Western Muse completed self-diagnosis. Optimization patch verified."
+                                    isAnalyzingCode = true
+                                    selfHealingStatus = "سارا در حال بررسی معماری برنامه با Gemini است..."
+                                    coroutineScope.launch {
+                                        val (reply, _) = viewModel.analyzeCodeWithSara(
+                                            taskDescription = "بررسی سلامت Room DAO، مدیریت حافظه ۳ لایه و کیفیت تماس صوتی/تصویری در AFRINA AI MUSE",
+                                            sourceCodeOrLog = "Stack: Kotlin, Jetpack Compose, Room 2.7, CameraX 1.5, Firebase AI Logic (gemini-4-hydrogen), MediaRecorder + TTS"
+                                        )
+                                        isAnalyzingCode = false
+                                        selfHealingStatus = reply
+                                        viewModel.coordinateMultiAgentTask(
+                                            title = "گزارش بررسی معماری توسط سارا",
+                                            assignedChoice = "Sara (سارا)",
+                                            taskSummary = reply.take(450)
+                                        )
+                                    }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = CardDark),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, ChampagneGold),
@@ -100,25 +112,39 @@ fun TaskCoordinatorScreen(
                             ) {
                                 Icon(Icons.Default.Code, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Inspect Code", color = ChampagneGold, style = MaterialTheme.typography.bodySmall)
+                                Text("بررسی فنی واقعی", color = ChampagneGold, style = MaterialTheme.typography.bodySmall)
                             }
 
                             Button(
                                 onClick = {
-                                    viewModel.coordinateMultiAgentTask(
-                                        title = "Automated Self-Healing & Bug Fix",
-                                        assignedChoice = "Both",
-                                        taskSummary = "Detect compilation warnings, synchronize Gradle dependencies, and apply automated performance tuning."
-                                    )
-                                    selfHealingStatus = "Self-healing routine executed: 0 fatal errors, 100% build health."
+                                    isAnalyzingCode = true
+                                    selfHealingStatus = "در حال تولید پیشنهاد ارتقا..."
+                                    coroutineScope.launch {
+                                        val (reply, _) = viewModel.analyzeCodeWithSara(
+                                            taskDescription = "پیشنهاد ۳ ارتقای کاربردی بعدی برای افزایش سرعت و کیفیت تماس صوتی/تصویری و ادغام GitHub/Telegram",
+                                            sourceCodeOrLog = "Modules: VoiceScreen (CameraX + MediaRecorder), IntegrationsScreen (GitHub REST v3, Telegram Bot API, Live System Prompt Upgrade)"
+                                        )
+                                        isAnalyzingCode = false
+                                        selfHealingStatus = reply
+                                        viewModel.coordinateMultiAgentTask(
+                                            title = "نقشه ارتقای هوشمند بعدی",
+                                            assignedChoice = "Both (دریا و سارا)",
+                                            taskSummary = reply.take(450)
+                                        )
+                                    }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.AutoFixHigh, contentDescription = null, tint = DeepBlack, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Auto-Repair", color = DeepBlack, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                Text("پیشنهاد ارتقای AI", color = DeepBlack, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                             }
+                        }
+
+                        if (isAnalyzingCode) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ChampagneGold)
                         }
 
                         if (selfHealingStatus.isNotEmpty()) {
@@ -126,7 +152,7 @@ fun TaskCoordinatorScreen(
                             Text(
                                 text = selfHealingStatus,
                                 color = ChampagneGoldLight,
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
