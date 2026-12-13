@@ -15,6 +15,7 @@ import com.afrina.aimuse.model.AppEditionConfig
 import com.afrina.aimuse.model.AppEditionMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -61,7 +62,20 @@ data class GitHubFileContent(
     val decodedText: String
 )
 
-class ExternalAutomationService(private val context: Context) {
+data class GitHubWorkflowRunSummary(
+    val id: Long,
+    val name: String,
+    val status: String,
+    val conclusion: String,
+    val branch: String,
+    val htmlUrl: String,
+    val failedDetails: String = ""
+)
+
+class ExternalAutomationService(
+    private val context: Context,
+    private val tokenStore: SecureTokenStore = SecureTokenStore(context)
+) {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -72,11 +86,14 @@ class ExternalAutomationService(private val context: Context) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
     private object Keys {
-        val GITHUB_TOKEN = stringPreferencesKey("github_token")
-        val TELEGRAM_BOT_TOKEN = stringPreferencesKey("telegram_bot_token")
-        val TELEGRAM_CHAT_ID = stringPreferencesKey("telegram_chat_id")
-        val INSTAGRAM_USER_ID = stringPreferencesKey("instagram_user_id")
-        val INSTAGRAM_ACCESS_TOKEN = stringPreferencesKey("instagram_access_token")
+        // Legacy plaintext keys retained solely for one-time migration & deletion
+        val LEGACY_GITHUB_TOKEN = stringPreferencesKey("github_token")
+        val LEGACY_TELEGRAM_BOT_TOKEN = stringPreferencesKey("telegram_bot_token")
+        val LEGACY_TELEGRAM_CHAT_ID = stringPreferencesKey("telegram_chat_id")
+        val LEGACY_INSTAGRAM_USER_ID = stringPreferencesKey("instagram_user_id")
+        val LEGACY_INSTAGRAM_ACCESS_TOKEN = stringPreferencesKey("instagram_access_token")
+
+        val PRIVACY_CONSENT_ACCEPTED = booleanPreferencesKey("privacy_consent_accepted")
         val OWNER_CALL_NAME = stringPreferencesKey("owner_call_name")
         val VOICE_ENROLLED = booleanPreferencesKey("voice_enrolled")
         val VOICE_SAMPLE_BYTES = intPreferencesKey("voice_sample_bytes")
@@ -107,6 +124,29 @@ class ExternalAutomationService(private val context: Context) {
         val SALON_EXTERIOR_PHOTO = stringPreferencesKey("salon_exterior_photo")
         val SALON_INTERIOR_PHOTO = stringPreferencesKey("salon_interior_photo")
         val SALON_BRAND_VIBE = stringPreferencesKey("salon_brand_vibe")
+        val DEFAULT_CODING_REPO = stringPreferencesKey("default_coding_repo")
+        val DEFAULT_CODING_BRANCH = stringPreferencesKey("default_coding_branch")
+    }
+
+    val defaultCodingRepoFlow: Flow<Pair<String, String>> = context.connectorDataStore.data.map { prefs ->
+        prefs[Keys.DEFAULT_CODING_REPO].orEmpty() to prefs[Keys.DEFAULT_CODING_BRANCH].orEmpty().ifBlank { "main" }
+    }
+
+    suspend fun saveDefaultCodingRepo(repoFullName: String, branch: String) {
+        context.connectorDataStore.edit { prefs ->
+            prefs[Keys.DEFAULT_CODING_REPO] = repoFullName.trim()
+            prefs[Keys.DEFAULT_CODING_BRANCH] = branch.trim().ifBlank { "main" }
+        }
+    }
+
+    val privacyConsentFlow: Flow<Boolean> = context.connectorDataStore.data.map { prefs ->
+        prefs[Keys.PRIVACY_CONSENT_ACCEPTED] ?: false
+    }
+
+    suspend fun savePrivacyConsentAccepted(accepted: Boolean) {
+        context.connectorDataStore.edit { prefs ->
+            prefs[Keys.PRIVACY_CONSENT_ACCEPTED] = accepted
+        }
     }
 
     val editionConfigFlow: Flow<AppEditionConfig> = context.connectorDataStore.data.map { prefs ->
@@ -227,23 +267,34 @@ class ExternalAutomationService(private val context: Context) {
         }
     }
 
-    val credentialsFlow: Flow<ConnectorCredentials> = context.connectorDataStore.data.map { prefs ->
-        ConnectorCredentials(
-            githubToken = prefs[Keys.GITHUB_TOKEN].orEmpty(),
-            telegramBotToken = prefs[Keys.TELEGRAM_BOT_TOKEN].orEmpty(),
-            telegramChatId = prefs[Keys.TELEGRAM_CHAT_ID].orEmpty(),
-            instagramUserId = prefs[Keys.INSTAGRAM_USER_ID].orEmpty(),
-            instagramAccessToken = prefs[Keys.INSTAGRAM_ACCESS_TOKEN].orEmpty()
-        )
+    val credentialsFlow: Flow<ConnectorCredentials> = tokenStore.credentialsFlow
+
+    suspend fun saveCredentials(creds: ConnectorCredentials) = withContext(Dispatchers.IO) {
+        tokenStore.saveCredentials(creds)
+        clearLegacyPlaintextCredentials()
     }
 
-    suspend fun saveCredentials(creds: ConnectorCredentials) {
+    suspend fun migrateLegacyPlaintextTokensIfPresent() = withContext(Dispatchers.IO) {
+        val prefs = context.connectorDataStore.data.firstOrNull() ?: return@withContext
+        val legacy = ConnectorCredentials(
+            githubToken = prefs[Keys.LEGACY_GITHUB_TOKEN].orEmpty(),
+            telegramBotToken = prefs[Keys.LEGACY_TELEGRAM_BOT_TOKEN].orEmpty(),
+            telegramChatId = prefs[Keys.LEGACY_TELEGRAM_CHAT_ID].orEmpty(),
+            instagramUserId = prefs[Keys.LEGACY_INSTAGRAM_USER_ID].orEmpty(),
+            instagramAccessToken = prefs[Keys.LEGACY_INSTAGRAM_ACCESS_TOKEN].orEmpty()
+        )
+        tokenStore.migrateLegacyPlaintextIfNeeded(legacy) {
+            clearLegacyPlaintextCredentials()
+        }
+    }
+
+    private suspend fun clearLegacyPlaintextCredentials() {
         context.connectorDataStore.edit { prefs ->
-            prefs[Keys.GITHUB_TOKEN] = creds.githubToken.trim()
-            prefs[Keys.TELEGRAM_BOT_TOKEN] = creds.telegramBotToken.trim()
-            prefs[Keys.TELEGRAM_CHAT_ID] = creds.telegramChatId.trim()
-            prefs[Keys.INSTAGRAM_USER_ID] = creds.instagramUserId.trim()
-            prefs[Keys.INSTAGRAM_ACCESS_TOKEN] = creds.instagramAccessToken.trim()
+            prefs.remove(Keys.LEGACY_GITHUB_TOKEN)
+            prefs.remove(Keys.LEGACY_TELEGRAM_BOT_TOKEN)
+            prefs.remove(Keys.LEGACY_TELEGRAM_CHAT_ID)
+            prefs.remove(Keys.LEGACY_INSTAGRAM_USER_ID)
+            prefs.remove(Keys.LEGACY_INSTAGRAM_ACCESS_TOKEN)
         }
     }
 
@@ -369,6 +420,186 @@ class ExternalAutomationService(private val context: Context) {
             }
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    suspend fun fetchRepoTree(
+        token: String,
+        repoFullName: String,
+        branch: String
+    ): Result<List<String>> = withContext(Dispatchers.IO) {
+        if (token.isBlank() || repoFullName.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("توکن و نام مخزن برای مرور فایل‌ها لازم است."))
+        }
+        try {
+            val targetBranch = branch.ifBlank { "main" }
+            val request = Request.Builder()
+                .url("https://api.github.com/repos/$repoFullName/git/trees/$targetBranch?recursive=1")
+                .addHeader("Authorization", "Bearer ${token.trim()}")
+                .addHeader("Accept", "application/vnd.github+json")
+                .addHeader("X-GitHub-Api-Version", "2022-11-28")
+                .get()
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val bodyStr = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(RuntimeException("خطای دریافت ساختار فایل‌ها (${response.code}): ${extractMessage(bodyStr)}"))
+                }
+                val treeArr = JSONObject(bodyStr).optJSONArray("tree") ?: JSONArray()
+                val allowedExts = listOf(".kt", ".kts", ".xml", ".yml", ".yaml", ".json", ".py", ".md", ".pro")
+                val files = buildList {
+                    for (i in 0 until treeArr.length()) {
+                        val item = treeArr.optJSONObject(i) ?: continue
+                        if (item.optString("type") == "blob") {
+                            val p = item.optString("path")
+                            if (allowedExts.any { ext -> p.endsWith(ext, ignoreCase = true) }) {
+                                add(p)
+                            }
+                        }
+                    }
+                }.take(120)
+                Result.success(files)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun createBranch(
+        token: String,
+        repoFullName: String,
+        baseBranch: String,
+        newBranchName: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        if (token.isBlank() || repoFullName.isBlank() || newBranchName.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("نام شاخه جدید و مخزن باید مشخص باشند."))
+        }
+        try {
+            val baseRefReq = Request.Builder()
+                .url("https://api.github.com/repos/$repoFullName/git/ref/heads/${baseBranch.ifBlank { "main" }}")
+                .addHeader("Authorization", "Bearer ${token.trim()}")
+                .addHeader("Accept", "application/vnd.github+json")
+                .addHeader("X-GitHub-Api-Version", "2022-11-28")
+                .get()
+                .build()
+            val baseSha = client.newCall(baseRefReq).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(RuntimeException("شاخه پایه پیدا نشد (${resp.code}): ${extractMessage(bodyStr)}"))
+                }
+                JSONObject(bodyStr).optJSONObject("object")?.optString("sha").orEmpty()
+            }
+            if (baseSha.isBlank()) {
+                return@withContext Result.failure(RuntimeException("شناسه SHA شاخه پایه دریافت نشد."))
+            }
+
+            val cleanNewBranch = newBranchName.trim().replace(" ", "-")
+            val bodyJson = JSONObject().apply {
+                put("ref", "refs/heads/$cleanNewBranch")
+                put("sha", baseSha)
+            }
+            val createReq = Request.Builder()
+                .url("https://api.github.com/repos/$repoFullName/git/refs")
+                .addHeader("Authorization", "Bearer ${token.trim()}")
+                .addHeader("Accept", "application/vnd.github+json")
+                .addHeader("X-GitHub-Api-Version", "2022-11-28")
+                .post(bodyJson.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(createReq).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(RuntimeException("خطای ساخت شاخه (${resp.code}): ${extractMessage(bodyStr)}"))
+                }
+                Result.success(cleanNewBranch)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchWorkflowRuns(
+        token: String,
+        repoFullName: String
+    ): Result<List<GitHubWorkflowRunSummary>> = withContext(Dispatchers.IO) {
+        if (token.isBlank() || repoFullName.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("توکن و نام مخزن برای بررسی CI لازم است."))
+        }
+        try {
+            val req = Request.Builder()
+                .url("https://api.github.com/repos/$repoFullName/actions/runs?per_page=5")
+                .addHeader("Authorization", "Bearer ${token.trim()}")
+                .addHeader("Accept", "application/vnd.github+json")
+                .addHeader("X-GitHub-Api-Version", "2022-11-28")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(RuntimeException("خطای دریافت GitHub Actions (${resp.code}): ${extractMessage(bodyStr)}"))
+                }
+                val runsArr = JSONObject(bodyStr).optJSONArray("workflow_runs") ?: JSONArray()
+                val list = buildList {
+                    for (i in 0 until runsArr.length()) {
+                        val r = runsArr.optJSONObject(i) ?: continue
+                        val runId = r.optLong("id")
+                        val conclusion = r.optString("conclusion", r.optString("status", "unknown"))
+                        val failedInfo = if (conclusion == "failure") {
+                            fetchFailedJobsSummarySync(token, repoFullName, runId)
+                        } else ""
+                        add(
+                            GitHubWorkflowRunSummary(
+                                id = runId,
+                                name = r.optString("name", "CI Build"),
+                                status = r.optString("status", "unknown"),
+                                conclusion = conclusion,
+                                branch = r.optString("head_branch", "main"),
+                                htmlUrl = r.optString("html_url"),
+                                failedDetails = failedInfo
+                            )
+                        )
+                    }
+                }
+                Result.success(list)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun fetchFailedJobsSummarySync(token: String, repoFullName: String, runId: Long): String {
+        return try {
+            val req = Request.Builder()
+                .url("https://api.github.com/repos/$repoFullName/actions/runs/$runId/jobs")
+                .addHeader("Authorization", "Bearer ${token.trim()}")
+                .addHeader("Accept", "application/vnd.github+json")
+                .addHeader("X-GitHub-Api-Version", "2022-11-28")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return ""
+                val jobsArr = JSONObject(resp.body?.string().orEmpty()).optJSONArray("jobs") ?: return ""
+                buildString {
+                    for (j in 0 until jobsArr.length()) {
+                        val job = jobsArr.optJSONObject(j) ?: continue
+                        if (job.optString("conclusion") == "failure") {
+                            append("Job '${job.optString("name")}' failed at steps: ")
+                            val steps = job.optJSONArray("steps") ?: JSONArray()
+                            val failedSteps = buildList {
+                                for (s in 0 until steps.length()) {
+                                    val st = steps.optJSONObject(s) ?: continue
+                                    if (st.optString("conclusion") == "failure") {
+                                        add(st.optString("name"))
+                                    }
+                                }
+                            }
+                            append(failedSteps.joinToString(", ").ifBlank { "build/test step" })
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            ""
         }
     }
 

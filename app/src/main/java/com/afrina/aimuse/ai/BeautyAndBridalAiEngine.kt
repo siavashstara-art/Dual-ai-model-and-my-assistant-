@@ -133,6 +133,12 @@ class BeautyAndBridalAiEngine {
     private fun createSkinModel(modelName: String, level: ThinkingLevel): GenerativeModel =
         Firebase.ai.generativeModel(
             modelName = modelName,
+            systemInstruction = content {
+                text(
+                    "You are AFRINA Beauty & Skin Diagnostic AI. Analyze portraits strictly as an expert salon aesthetician " +
+                        "and return valid JSON matching the schema with warm, accurate Persian advice."
+                )
+            },
             generationConfig = generationConfig {
                 responseMimeType = "application/json"
                 responseSchema = skinSchema
@@ -144,23 +150,22 @@ class BeautyAndBridalAiEngine {
     private val primarySkinModel by lazy { createSkinModel("gemini-4-hydrogen", ThinkingLevel.LOW) }
     private val fallbackSkinModel by lazy { createSkinModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL) }
 
-    private val primaryVisionTextModel by lazy {
+    private fun createVisionTextModel(modelName: String, level: ThinkingLevel): GenerativeModel =
         Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
+            modelName = modelName,
+            systemInstruction = content {
+                text(
+                    "You are AFRINA AI MUSE visual brand and salon interior stylist. Follow safety and privacy boundaries " +
+                        "and reply in natural, refined Persian unless another language is requested."
+                )
+            },
             generationConfig = generationConfig {
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
+                thinkingConfig = thinkingConfig { thinkingLevel = level }
             }
         )
-    }
 
-    private val fallbackVisionTextModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = generationConfig {
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
-            }
-        )
-    }
+    private val primaryVisionTextModel by lazy { createVisionTextModel("gemini-4-hydrogen", ThinkingLevel.LOW) }
+    private val fallbackVisionTextModel by lazy { createVisionTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL) }
 
     private val imageSynthesisModel by lazy {
         Firebase.ai.generativeModel(
@@ -316,10 +321,11 @@ class BeautyAndBridalAiEngine {
             } else {
                 Result.failure(IllegalStateException("مدل تصویر پیش‌نمایش آرایش/مو برنگرداند. لطفاً دوباره امتحان کنید."))
             }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Result.failure(RuntimeException("زمان پردازش تصویر (۶۰ ثانیه) به پایان رسید. لطفاً دوباره تلاش کنید.", e))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: TimeoutCancellationException) {
-            Result.failure(RuntimeException("زمان پردازش تصویر (۶۰ ثانیه) به پایان رسید. لطفاً دوباره تلاش کنید.", e))
         } catch (e: Exception) {
             Log.e(TAG, "Virtual look synthesis failed", e)
             Result.failure(e)
@@ -368,10 +374,11 @@ class BeautyAndBridalAiEngine {
             } else {
                 Result.failure(IllegalStateException("تصویر صحنه عروسی تولید نشد. لطفاً عکس واضح‌تری انتخاب کنید یا وضعیت Blaze فایربیس را بررسی کنید."))
             }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Result.failure(RuntimeException("تولید تصویر صحنه عروسی بیش از ۶۰ ثانیه طول کشید.", e))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: TimeoutCancellationException) {
-            Result.failure(RuntimeException("تولید تصویر صحنه عروسی بیش از ۶۰ ثانیه طول کشید.", e))
         } catch (e: Exception) {
             Log.e(TAG, "Bridal wedding scene generation failed", e)
             Result.failure(e)
@@ -394,10 +401,11 @@ class BeautyAndBridalAiEngine {
             } else {
                 Result.failure(IllegalStateException("تصویر کی‌فریم فیلم کوتاه تولید نشد."))
             }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Result.failure(RuntimeException("زمان تولید تصویر (۶۰ ثانیه) به پایان رسید.", e))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: TimeoutCancellationException) {
-            Result.failure(RuntimeException("زمان تولید تصویر (۶۰ ثانیه) به پایان رسید.", e))
         } catch (e: Exception) {
             Log.e(TAG, "Short film keyframe synthesis failed", e)
             Result.failure(e)
@@ -420,10 +428,11 @@ class BeautyAndBridalAiEngine {
             } else {
                 Result.failure(IllegalStateException("تصویر آواتار جدید تولید نشد."))
             }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Result.failure(RuntimeException("تولید تصویر آواتار جدید بیش از ۶۰ ثانیه طول کشید.", e))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: TimeoutCancellationException) {
-            Result.failure(RuntimeException("تولید تصویر آواتار جدید بیش از ۶۰ ثانیه طول کشید.", e))
         } catch (e: Exception) {
             Log.e(TAG, "New avatar portrait generation failed", e)
             Result.failure(e)
@@ -461,10 +470,11 @@ class BeautyAndBridalAiEngine {
             } else {
                 Result.failure(IllegalStateException("تصویر تبلیغاتی مدل با لباس پیشنهادی شما تولید نشد."))
             }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Result.failure(RuntimeException("تولید عکس تبلیغاتی بیش از ۶۰ ثانیه طول کشید.", e))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: TimeoutCancellationException) {
-            Result.failure(RuntimeException("تولید عکس تبلیغاتی بیش از ۶۰ ثانیه طول کشید.", e))
         } catch (e: Exception) {
             Log.e(TAG, "Custom outfit ad photo generation failed", e)
             Result.failure(e)

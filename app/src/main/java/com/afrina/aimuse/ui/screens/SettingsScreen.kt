@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.afrina.aimuse.ui.components.PrivacyConsentDialog
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
 import com.afrina.aimuse.ui.viewmodel.AppLanguage
@@ -26,6 +27,19 @@ fun SettingsScreen(
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val isRtlEnabled by viewModel.isRtlEnabled.collectAsState()
     val connectionStatus by viewModel.connectionStatus.collectAsState()
+    val privacyAccepted by viewModel.privacyConsentAccepted.collectAsState(initial = false)
+    var showPrivacyDialog by remember { mutableStateOf(false) }
+
+    if (showPrivacyDialog) {
+        PrivacyConsentDialog(
+            onAccept = {
+                viewModel.setPrivacyConsentAccepted(true)
+                showPrivacyDialog = false
+            },
+            onDismiss = { showPrivacyDialog = false },
+            requireExplicitDecision = false
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -95,6 +109,46 @@ fun SettingsScreen(
                         if (liveTestResult.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(liveTestResult, color = ChampagneGoldLight, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardDark),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Security, contentDescription = null, tint = ChampagneGold)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("حریم خصوصی و شفافیت داده‌ها (Data Safety)", color = ChampagneGold, fontWeight = FontWeight.Bold)
+                        }
+                        Text(
+                            text = "• توکن‌های گیت‌هاب، تلگرام و اینستاگرام با AES-256-GCM در Android Keystore رمزنگاری می‌شوند.\n" +
+                                "• بکاپ خودکار ابری (allowBackup=false) و استخراج دیتابیس مشتریان سالن مسدود است.\n" +
+                                "• وضعیت رضایت‌نامه ارسال اختیاری تصویر/صدا به هوش مصنوعی ابری: " +
+                                if (privacyAccepted) "تایید شده ✓" else "در انتظار تایید",
+                            color = WarmIvoryMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = { showPrivacyDialog = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
+                                modifier = Modifier.weight(1f).testTag("review_privacy_consent_button")
+                            ) {
+                                Text("مشاهده رضایت‌نامه", color = DeepBlack, fontWeight = FontWeight.Bold)
+                            }
+                            if (privacyAccepted) {
+                                OutlinedButton(
+                                    onClick = { viewModel.setPrivacyConsentAccepted(false) },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("لغو رضایت", color = ChampagneGold)
+                                }
+                            }
                         }
                     }
                 }

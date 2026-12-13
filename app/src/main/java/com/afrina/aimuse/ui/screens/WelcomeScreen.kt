@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -168,7 +168,7 @@ fun WelcomeScreen(
                     .height(50.dp)
                     .testTag("welcome_guide_button")
             ) {
-                Icon(Icons.Default.MenuBook, contentDescription = null, tint = ChampagneGold)
+                Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = ChampagneGold)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "راهنمای گام‌به‌گام استفاده از برنامه",

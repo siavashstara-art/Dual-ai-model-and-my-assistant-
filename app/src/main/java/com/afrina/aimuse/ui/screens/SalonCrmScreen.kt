@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -143,7 +144,7 @@ fun SalonCrmScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(Icons.Default.TrendingUp, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(18.dp))
+                                    Icon(Icons.AutoMirrored.Filled.TrendingUp, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(18.dp))
                                     Column {
                                         Text("نرخ بازگشت کل", color = WarmIvoryMuted, style = MaterialTheme.typography.labelSmall)
                                         Text("$avgReturnRate٪", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold)

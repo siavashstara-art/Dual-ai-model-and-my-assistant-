@@ -6,11 +6,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,6 +38,7 @@ import com.afrina.aimuse.R
 import com.afrina.aimuse.model.AppEditionConfig
 import com.afrina.aimuse.model.AppEditionMode
 import com.afrina.aimuse.navigation.Screen
+import com.afrina.aimuse.ui.components.PrivacyConsentDialog
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
 import com.afrina.aimuse.ui.viewmodel.AppLanguage
@@ -48,8 +53,17 @@ fun DashboardScreen(
     val selectedCharId by viewModel.selectedCharacterId.collectAsState()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val editionConfig by viewModel.editionConfig.collectAsState(initial = AppEditionConfig())
+    val privacyAcceptedState by viewModel.privacyConsentAccepted.collectAsState(initial = null)
     var inspectedCharId by remember { mutableStateOf<String?>(null) }
     var inspectCloseUpFace by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableIntStateOf(0) } // 0=All, 1=AI & Chat, 2=Beauty & Model, 3=Story & Academy, 4=Business & Code
+
+    if (privacyAcceptedState == false) {
+        PrivacyConsentDialog(
+            onAccept = { viewModel.setPrivacyConsentAccepted(true) },
+            requireExplicitDecision = true
+        )
+    }
 
     if (inspectedCharId != null) {
         val inspectIsDarya = inspectedCharId == "eastern_muse"
@@ -99,7 +113,7 @@ fun DashboardScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
-                                viewModel.selectCharacter(inspectedCharId!!)
+                                inspectedCharId?.let { viewModel.selectCharacter(it) }
                                 inspectedCharId = null
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
@@ -121,8 +135,8 @@ fun DashboardScreen(
 
     DisposableEffect(context) {
         val tts = android.speech.tts.TextToSpeech(context) { status ->
-            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                ttsEngine?.setLanguage(java.util.Locale("fa", "IR"))
+            if (status == android.speech.tts.TextToSpeech.SUCCESS && viewModel.consumeDashboardGreetingIfNeeded()) {
+                ttsEngine?.setLanguage(java.util.Locale.forLanguageTag("fa-IR"))
                 ttsEngine?.speak("با سلام! من دریا هستم. به استودیوی هوشمند آفرینا خوش آمدید. آماده‌ام تا اوامر شما را اجرا کنم.", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "welcome_tts")
             }
         }
@@ -367,7 +381,7 @@ fun DashboardScreen(
                             .fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.MenuBook, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(32.dp))
+                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(32.dp))
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -382,7 +396,7 @@ fun DashboardScreen(
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-                        Icon(Icons.Default.ArrowForward, contentDescription = null, tint = ChampagneGold)
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = ChampagneGold)
                     }
                 }
             }
@@ -455,169 +469,178 @@ fun DashboardScreen(
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "۲. استودیوهای اصلی و تماس",
+                    text = "۲. بخش‌های تخصصی برنامه (انتخاب سریع)",
                     style = MaterialTheme.typography.titleMedium,
                     color = ChampagneGoldLight,
                     fontWeight = FontWeight.Bold
                 )
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ModuleButton(
-                        title = "تماس صوتی و تصویری",
-                        subtitle = "صحبت زنده با آواتار",
-                        icon = Icons.Default.VideoCall,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.Voice.route) }
-
-                    ModuleButton(
-                        title = "چت هوشمند",
-                        subtitle = "گفت‌وگو به فارسی/عربی",
-                        icon = Icons.Default.Chat,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.AiChat.route) }
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ModuleButton(
-                        title = "آواتار و تغییر مکان",
-                        subtitle = "لباس، کلاه‌گیس، استخر/تخت",
-                        icon = Icons.Default.Person,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.AvatarStudio.route) }
-
-                    ModuleButton(
-                        title = "زیبایی و گل رز",
-                        subtitle = "میکاپ، بلر، پیکسل، گل رز",
-                        icon = Icons.Default.Face,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.BeautyStudio.route) }
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ModuleButton(
-                        title = "تبلیغات، داستان و پوستر",
-                        subtitle = "مدلینگ، سناریو و پوستر AI",
-                        icon = Icons.Default.Campaign,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.ContentCreation.route) }
-
-                    ModuleButton(
-                        title = "کمد لباس و بازارچه",
-                        subtitle = "۱۷ کلکسیون + دوخت",
-                        icon = Icons.Default.Checkroom,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.Wardrobe.route) }
-                }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "۳. مدیریت تیم، آموزش و حافظه",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = ChampagneGoldLight,
-                    fontWeight = FontWeight.Bold
+                Spacer(modifier = Modifier.height(8.dp))
+                val categories = listOf(
+                    0 to "همه امکانات",
+                    1 to "گفت‌وگو و هوش AI",
+                    2 to "زیبایی، مدل و عروس",
+                    3 to "داستان، زبان و کنکور",
+                    4 to "سالن، مالی و کدنویسی"
                 )
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ModuleButton(
-                        title = "هماهنگی تیمی",
-                        subtitle = "کار مشترک دریا و سارا",
-                        icon = Icons.Default.Task,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.TaskCoordinator.route) }
-
-                    ModuleButton(
-                        title = "کارخانه دستیاران",
-                        subtitle = "ساخت دستیار متخصص",
-                        icon = Icons.Default.SmartToy,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.AgentFactory.route) }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(categories) { (idx, label) ->
+                        val active = selectedCategory == idx
+                        FilterChip(
+                            selected = active,
+                            onClick = { selectedCategory = idx },
+                            label = { Text(label, color = if (active) DeepBlack else WarmIvory, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold),
+                            modifier = Modifier.testTag("dashboard_category_$idx")
+                        )
+                    }
                 }
             }
 
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ModuleButton(
-                        title = "آکادمی زیبایی و زبان",
-                        subtitle = "آموزش آرایشگری و زبان",
-                        icon = Icons.Default.School,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.Education.route) }
+            if (selectedCategory == 0 || selectedCategory == 1) {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModuleButton(
+                            title = "تماس صوتی و تصویری",
+                            subtitle = "صحبت زنده با آواتار",
+                            icon = Icons.Default.VideoCall,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.Voice.route) }
 
-                    ModuleButton(
-                        title = "حافظه سه‌لایه",
-                        subtitle = "کوتاه، میان و بلندمدت",
-                        icon = Icons.Default.Memory,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.History.route) }
+                        ModuleButton(
+                            title = "چت هوشمند",
+                            subtitle = "گفت‌وگو فارسی/عربی/انگلیسی",
+                            icon = Icons.AutoMirrored.Filled.Chat,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.AiChat.route) }
+                    }
+                }
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModuleButton(
+                            title = "کارخانه دستیار و AI جدید",
+                            subtitle = "ساخت دستیار متخصص",
+                            icon = Icons.Default.SmartToy,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.AgentFactory.route) }
+
+                        ModuleButton(
+                            title = "حافظه سه‌لایه و پروفایل",
+                            subtitle = "کوتاه، میان و بلندمدت",
+                            icon = Icons.Default.Memory,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.History.route) }
+                    }
                 }
             }
 
+            if (selectedCategory == 0 || selectedCategory == 2) {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModuleButton(
+                            title = "استودیو عروس و داماد",
+                            subtitle = "ست عکس عروس و داماد AI",
+                            icon = Icons.Default.Favorite,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.BridalVirtualStudio.route) }
 
+                        ModuleButton(
+                            title = "زیبایی و گل رز",
+                            subtitle = "میکاپ، بلر، پیکسل، گل رز",
+                            icon = Icons.Default.Face,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.BeautyStudio.route) }
+                    }
+                }
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModuleButton(
+                            title = "آواتار و تغییر مکان",
+                            subtitle = "لباس، کلاه‌گیس، استخر/تخت",
+                            icon = Icons.Default.Person,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.AvatarStudio.route) }
 
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ModuleButton(
-                        title = "کد، گیت‌هاب و سفارش",
-                        subtitle = if (editionConfig.editionMode == AppEditionMode.MASTER) "ساخت نسخه مشتری + کدنویسی" else "کدنویسی پروژه‌ها و شبکه‌ها",
-                        icon = Icons.Default.Share,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.Integrations.route) }
-
-                    ModuleButton(
-                        title = "مشتری‌برگردان آرایشگاه",
-                        subtitle = "باشگاه مشتریان و یادآوری",
-                        icon = Icons.Default.CardMembership,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.SalonCrm.route) }
+                        ModuleButton(
+                            title = "سلف‌مدلینگ و کمد لباس",
+                            subtitle = "پیکسل، بلور و ۱۷ کلکسیون",
+                            icon = Icons.Default.Checkroom,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.SelfModeling.route) }
+                    }
                 }
             }
 
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ModuleButton(
-                        title = "سلف‌مدلینگ خانگی",
-                        subtitle = "پیکسل، بلور، تغییر پوست و اندام",
-                        icon = Icons.Default.Security,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.SelfModeling.route) }
+            if (selectedCategory == 0 || selectedCategory == 3) {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModuleButton(
+                            title = "داستان، فیلم‌نامه و پوستر",
+                            subtitle = "کارگردانی، تبلیغ و استوری ۹:۱۶",
+                            icon = Icons.Default.Theaters,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.ContentCreation.route) }
 
-                    ModuleButton(
-                        title = "دفتر مالی و پورسانت",
-                        subtitle = "درآمد، متریال و بدهکار/طلبکار",
-                        icon = Icons.Default.AccountBalanceWallet,
-                        modifier = Modifier.weight(1f)
-                    ) { onNavigate(Screen.SalonLedger.route) }
+                        ModuleButton(
+                            title = "استاد زبان و کنکور",
+                            subtitle = "انگلیسی/عربی/فارسی + ریاضی/فیزیک",
+                            icon = Icons.Default.School,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.Education.route) }
+                    }
+                }
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModuleButton(
+                            title = "هماهنگی تیمی دریا و سارا",
+                            subtitle = "اجرای مشترک پروژه‌ها",
+                            icon = Icons.Default.Task,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.TaskCoordinator.route) }
+
+                        ModuleButton(
+                            title = "کمد لباس و بازارچه مد",
+                            subtitle = "۱۷ کلکسیون + دوخت سفارشی",
+                            icon = Icons.Default.DesignServices,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.Wardrobe.route) }
+                    }
+                }
+            }
+
+            if (selectedCategory == 0 || selectedCategory == 4) {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModuleButton(
+                            title = "کد، شبکه عصبی و گیت‌هاب",
+                            subtitle = if (editionConfig.editionMode == AppEditionMode.MASTER) "خودتغییری، AI Studio و شبکه عاطفی" else "کدنویسی، شبکه عاطفی و شبکه‌ها",
+                            icon = Icons.Default.Code,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.Integrations.route) }
+
+                        ModuleButton(
+                            title = "مشتری‌برگردان و سالن‌ها",
+                            subtitle = "باشگاه مشتریان و یادآوری VIP",
+                            icon = Icons.Default.CardMembership,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.SalonCrm.route) }
+                    }
+                }
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModuleButton(
+                            title = "دفتر مالی و محاسبه ROI",
+                            subtitle = "درآمد، پورسانت و سود سالن",
+                            icon = Icons.Default.AccountBalanceWallet,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.SalonLedger.route) }
+
+                        ModuleButton(
+                            title = "منشی اجرایی VIP",
+                            subtitle = "پیگیری قرارداد، دعوت‌نامه و تماس",
+                            icon = Icons.Default.SupportAgent,
+                            modifier = Modifier.weight(1f)
+                        ) { onNavigate(Screen.ExecutiveSecretary.route) }
+                    }
                 }
             }
         }

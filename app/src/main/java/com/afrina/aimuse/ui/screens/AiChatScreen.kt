@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -61,8 +61,8 @@ fun AiChatScreen(
     fun speakMessage(text: String) {
         if (!ttsReady) return
         val locale = when (currentLanguage) {
-            AppLanguage.FA -> Locale("fa", "IR")
-            AppLanguage.AR -> Locale("ar", "SA")
+            AppLanguage.FA -> Locale.forLanguageTag("fa-IR")
+            AppLanguage.AR -> Locale.forLanguageTag("ar-SA")
             AppLanguage.EN -> Locale.US
         }
         tts.setLanguage(locale)
@@ -205,7 +205,7 @@ fun AiChatScreen(
                                             modifier = Modifier.size(32.dp)
                                         ) {
                                             Icon(
-                                                Icons.Default.VolumeUp,
+                                                Icons.AutoMirrored.Filled.VolumeUp,
                                                 contentDescription = "Listen to message",
                                                 tint = ChampagneGold,
                                                 modifier = Modifier.size(18.dp)

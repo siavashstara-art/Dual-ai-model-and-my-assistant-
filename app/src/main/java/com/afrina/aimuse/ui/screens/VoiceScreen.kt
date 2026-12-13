@@ -31,6 +31,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -55,6 +57,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.afrina.aimuse.R
 import com.afrina.aimuse.audio.VoiceTurnController
 import com.afrina.aimuse.model.PersonalityCatalog
+import com.afrina.aimuse.ui.components.VoiceEnrollmentCard
+import com.afrina.aimuse.ui.components.VoiceObedienceCard
 import com.afrina.aimuse.ui.components.drawEnvironmentBackdrop
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
@@ -150,38 +154,51 @@ fun VoiceScreen(
         }
     }
 
+    val mainExecutor = remember(context) { ContextCompat.getMainExecutor(context) }
+    val toneGenerator = remember {
+        runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 70) }.getOrNull()
+    }
+
     // Android TextToSpeech Engine with segment tracking for live interruption & continuation
     val tts = remember(context) {
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                ttsReady = true
-                engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {
-                        isSpeaking = true
-                        val parts = utteranceId.orEmpty().split("_")
-                        val segIdx = parts.getOrNull(2)?.toIntOrNull()
-                        if (segIdx != null) {
-                            spokenSegmentIndex = segIdx
+            mainExecutor.execute {
+                if (status == TextToSpeech.SUCCESS) {
+                    ttsReady = true
+                    engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {
+                            val parts = utteranceId.orEmpty().split("_")
+                            val segIdx = parts.getOrNull(2)?.toIntOrNull()
+                            mainExecutor.execute {
+                                isSpeaking = true
+                                if (segIdx != null) {
+                                    spokenSegmentIndex = segIdx
+                                }
+                            }
                         }
-                    }
 
-                    override fun onDone(utteranceId: String?) {
-                        val parts = utteranceId.orEmpty().split("_")
-                        val batch = parts.getOrNull(1)?.toLongOrNull()
-                        val segIdx = parts.getOrNull(2)?.toIntOrNull()
-                        if (batch == activeBatchToken && (segIdx == null || segIdx >= pendingSegments.lastIndex)) {
-                            isSpeaking = false
+                        override fun onDone(utteranceId: String?) {
+                            val parts = utteranceId.orEmpty().split("_")
+                            val batch = parts.getOrNull(1)?.toLongOrNull()
+                            val segIdx = parts.getOrNull(2)?.toIntOrNull()
+                            mainExecutor.execute {
+                                if (batch == activeBatchToken && (segIdx == null || segIdx >= pendingSegments.lastIndex)) {
+                                    isSpeaking = false
+                                }
+                            }
                         }
-                    }
 
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        isSpeaking = false
-                    }
-                })
-            } else {
-                statusMessage = "موتور TTS سیستم در دسترس نیست؛ پاسخ‌ها به‌صورت زیرنویس زنده نمایش داده می‌شوند."
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            mainExecutor.execute {
+                                isSpeaking = false
+                            }
+                        }
+                    })
+                } else {
+                    statusMessage = "موتور TTS سیستم در دسترس نیست؛ پاسخ‌ها به‌صورت زیرنویس زنده نمایش داده می‌شوند."
+                }
             }
         }
         engine
@@ -270,8 +287,7 @@ fun VoiceScreen(
 
     fun playSubtleCallChime() {
         try {
-            val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 70)
-            toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
+            toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
         } catch (_: Exception) {
         }
     }
@@ -284,15 +300,15 @@ fun VoiceScreen(
         tts.stop()
 
         val targetLocale = when (currentLanguage) {
-            AppLanguage.FA -> Locale("fa", "IR")
-            AppLanguage.AR -> Locale("ar", "SA")
+            AppLanguage.FA -> Locale.forLanguageTag("fa-IR")
+            AppLanguage.AR -> Locale.forLanguageTag("ar-SA")
             AppLanguage.EN -> Locale.US
         }
         val availability = tts.setLanguage(targetLocale)
         if (availability == TextToSpeech.LANG_MISSING_DATA || availability == TextToSpeech.LANG_NOT_SUPPORTED) {
             if (currentLanguage == AppLanguage.FA) {
                 ttsNeedsPersianPack = true
-                val arAvailability = tts.setLanguage(Locale("ar", "SA"))
+                val arAvailability = tts.setLanguage(Locale.forLanguageTag("ar-SA"))
                 if (arAvailability == TextToSpeech.LANG_MISSING_DATA || arAvailability == TextToSpeech.LANG_NOT_SUPPORTED) {
                     tts.language = Locale.getDefault()
                 }
@@ -426,6 +442,7 @@ fun VoiceScreen(
             speechRecognizer?.destroy()
             tts.stop()
             tts.shutdown()
+            runCatching { toneGenerator?.release() }
         }
     }
 
@@ -956,7 +973,7 @@ fun VoiceScreen(
                             .border(1.dp, WarmIvoryMuted, CircleShape)
                     ) {
                         Icon(
-                            imageVector = if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                            imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = "بلندگو",
                             tint = if (isMuted) Color(0xFFF87171) else ChampagneGold
                         )
@@ -1172,7 +1189,7 @@ fun VoiceScreen(
                                 .fillMaxWidth()
                                 .testTag("play_voice_sample_button")
                         ) {
-                            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = ChampagneGold)
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChampagneGold)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("تست پخش صدای $characterName", color = ChampagneGold)
                         }
@@ -1182,167 +1199,41 @@ fun VoiceScreen(
 
             // Obedience ("Eyes, Ears & Voice"), Turn Patience & Auto Barge-in Controls
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = CardDark),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "فرمان‌بری کامل، صبر و تشخیص قطع صحبت شما",
-                            color = ChampagneGold,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("چشم، گوش و زبان من (حالت کاملاً مطیع)", color = WarmIvory, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("بی‌چون‌وچرا گوش به فرمان، مؤدب و همراه کامل شما", color = WarmIvoryMuted, style = MaterialTheme.typography.bodySmall)
-                            }
-                            Switch(
-                                checked = voiceProfile.obedientPartnerMode,
-                                onCheckedChange = { viewModel.setObedientPartnerMode(it) },
-                                colors = SwitchDefaults.colors(checkedThumbColor = DeepBlack, checkedTrackColor = ChampagneGold),
-                                modifier = Modifier.testTag("obedient_mode_switch")
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("تشخیص خودکار صحبت شما حین پخش صدا", color = WarmIvory, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("وقتی حرف می‌زنید فوری ساکت می‌شوند، گوش می‌کنند و سپس ادامه می‌دهند", color = WarmIvoryMuted, style = MaterialTheme.typography.bodySmall)
-                            }
-                            Switch(
-                                checked = voiceProfile.autoBargeInEnabled,
-                                onCheckedChange = { viewModel.setAutoBargeInEnabled(it) },
-                                colors = SwitchDefaults.colors(checkedThumbColor = DeepBlack, checkedTrackColor = ChampagneGold),
-                                modifier = Modifier.testTag("barge_in_switch")
-                            )
-                        }
-
-                        Text(
-                            text = "صبر قبل از پاسخ (تا حرفتان کامل تمام نشود نپرند): ${"%.1f".format(voiceProfile.turnPatienceSeconds)} ثانیه",
-                            color = ChampagneGoldLight,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Slider(
-                            value = voiceProfile.turnPatienceSeconds,
-                            onValueChange = { viewModel.setTurnPatienceSeconds(it) },
-                            valueRange = 1.5f..4.5f,
-                            colors = SliderDefaults.colors(thumbColor = ChampagneGold, activeTrackColor = ChampagneGold)
-                        )
-                    }
-                }
+                VoiceObedienceCard(
+                    voiceProfile = voiceProfile,
+                    onToggleObedient = { viewModel.setObedientPartnerMode(it) },
+                    onToggleBargeIn = { viewModel.setAutoBargeInEnabled(it) },
+                    onChangeTurnPatience = { viewModel.setTurnPatienceSeconds(it) }
+                )
             }
 
             // Owner Voiceprint Enrollment (Voice ID) & Nickname Picker
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = CardDark),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.55f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "تشخیص صدای شما (Voice ID) و لقب صدا زدن",
-                            color = ChampagneGold,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (voiceProfile.isVoiceEnrolled) {
-                                "✅ نمونه صدای شما ثبت شده است (${voiceProfile.referenceSampleBytes / 1024} KB). دریا و سارا در تماس‌های بعدی صدایتان را تشخیص می‌دهند و شما را «${voiceProfile.preferredCallName}» صدا می‌زنند."
-                            } else {
-                                "یک نمونه ۴ ثانیه‌ای از صدایت ثبت کن تا دریا و سارا صدایت را بشناسند و نام دلخواهت را انتخاب کن:"
-                            },
-                            color = if (voiceProfile.isVoiceEnrolled) Color(0xFF4ADE80) else WarmIvoryMuted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-
-                        Button(
-                            onClick = {
-                                if (isRecordingAudio && isEnrollingVoice) {
-                                    stopAndSendRecordedVoice()
-                                } else if (hasAudioPermission) {
-                                    startPatientVoiceSession(enrollMode = true, bargeInMonitor = false)
-                                } else {
-                                    audioOnlyPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isRecordingAudio && isEnrollingVoice) Color(0xFFDC2626) else ChampagneGold
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("enroll_voice_button")
-                        ) {
-                            Icon(
-                                imageVector = if (isRecordingAudio && isEnrollingVoice) Icons.Default.Stop else Icons.Default.RecordVoiceOver,
-                                contentDescription = null,
-                                tint = if (isRecordingAudio && isEnrollingVoice) Color.White else DeepBlack
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = if (isRecordingAudio && isEnrollingVoice) "توقف و ذخیره بصمه صدا" else "ثبت صدای من برای شناسایی (۴ ثانیه)",
-                                color = if (isRecordingAudio && isEnrollingVoice) Color.White else DeepBlack,
-                                fontWeight = FontWeight.Bold
-                            )
+                VoiceEnrollmentCard(
+                    voiceProfile = voiceProfile,
+                    isRecordingAudio = isRecordingAudio,
+                    isEnrollingVoice = isEnrollingVoice,
+                    customCallName = customCallName,
+                    onCustomCallNameChange = { customCallName = it },
+                    onEnrollClick = {
+                        if (isRecordingAudio && isEnrollingVoice) {
+                            stopAndSendRecordedVoice()
+                        } else if (hasAudioPermission) {
+                            startPatientVoiceSession(enrollMode = true, bargeInMonitor = false)
+                        } else {
+                            audioOnlyPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         }
-
-                        val suggestedCallNames = listOf(
-                            "سیاوش جان",
-                            "خالق و طراح عزیز",
-                            "آقای مهندس",
-                            "رئیس"
-                        )
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(suggestedCallNames) { title ->
-                                val isSel = customCallName == title
-                                FilterChip(
-                                    selected = isSel,
-                                    onClick = {
-                                        customCallName = title
-                                        viewModel.savePreferredCallName(title)
-                                        statusMessage = "از این به بعد شما را «$title» صدا می‌زنند!"
-                                    },
-                                    label = { Text(title, color = if (isSel) DeepBlack else WarmIvory, style = MaterialTheme.typography.bodySmall) },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
-                                )
-                            }
-                        }
-
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = customCallName,
-                                onValueChange = { customCallName = it },
-                                label = { Text("نام یا لقب دلخواه شما") },
-                                modifier = Modifier.weight(1f),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = ChampagneGold,
-                                    unfocusedBorderColor = WarmIvoryMuted,
-                                    focusedTextColor = WarmIvory,
-                                    unfocusedTextColor = WarmIvory
-                                )
-                            )
-                            Button(
-                                onClick = {
-                                    viewModel.savePreferredCallName(customCallName)
-                                    statusMessage = "نام صدا زدن شما به «$customCallName» تغییر یافت."
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark)
-                            ) {
-                                Text("ثبت", color = ChampagneGold)
-                            }
-                        }
+                    },
+                    onSelectSuggestedName = { title ->
+                        customCallName = title
+                        viewModel.savePreferredCallName(title)
+                        statusMessage = "از این به بعد شما را «$title» صدا می‌زنند!"
+                    },
+                    onSaveCallName = { name ->
+                        viewModel.savePreferredCallName(name)
+                        statusMessage = "نام صدا زدن شما به «$name» تغییر یافت."
                     }
-                }
+                )
             }
         }
     }

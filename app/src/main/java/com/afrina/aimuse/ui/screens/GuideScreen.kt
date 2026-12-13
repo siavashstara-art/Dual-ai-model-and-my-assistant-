@@ -9,9 +9,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Groups
@@ -89,7 +89,7 @@ fun GuideScreen(
             tip = "از آیکون چرخ‌دنده (Settings) می‌توانی زبان برنامه را بین فارسی، عربی و انگلیسی عوض کنی.",
             buttonText = "شروع چت با دریا / سارا",
             route = Screen.AiChat.route,
-            icon = Icons.Default.Chat
+            icon = Icons.AutoMirrored.Filled.Chat
         ),
         GuideStep(
             title = "گام ۶: حافظه سه‌لایه و کارخانه دستیاران",
@@ -227,7 +227,7 @@ fun GuideScreen(
                         ) {
                             Text(step.buttonText, color = DeepBlack, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Icon(Icons.Default.ArrowForward, contentDescription = null, tint = DeepBlack, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = DeepBlack, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -270,7 +270,7 @@ fun GuideScreen(
                         ) {
                             Text("ورود به استودیوی سلف‌مدلینگ خانگی", color = DeepBlack, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Icon(Icons.Default.ArrowForward, contentDescription = null, tint = DeepBlack, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = DeepBlack, modifier = Modifier.size(18.dp))
                         }
                     }
                 }

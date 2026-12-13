@@ -238,7 +238,11 @@ object PhotoCaptureHelper {
                 canvas.drawText(instagramHandle.take(32), w / 2f, 1850f, handlePaint)
             }
 
-            val savedUri = saveBitmapToInternalPng(context, out, "bridal_previews", "ig_story") ?: return null
+            val savedUri = saveBitmapToInternalPng(context, out, "bridal_previews", "ig_story")
+            if (savedUri == null) {
+                out.recycle()
+                return null
+            }
             Pair(out, savedUri)
         } catch (e: Exception) {
             Log.e(TAG, "Story PNG render failed", e)

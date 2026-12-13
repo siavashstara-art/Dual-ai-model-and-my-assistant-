@@ -6,6 +6,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -123,9 +124,14 @@ class VoiceTurnController {
                 val speechRmsThreshold = 900.0
                 val initialEchoSettleMs = 350L
 
+                var readErrorCode: Int? = null
                 while (isActive && !stopRequested) {
                     val readCount = recorder.read(shortBuf, 0, frameSamples)
-                    if (readCount <= 0) continue
+                    if (readCount < 0) {
+                        readErrorCode = readCount
+                        break
+                    }
+                    if (readCount == 0) continue
 
                     var sumSq = 0.0
                     for (i in 0 until readCount) {
@@ -194,6 +200,13 @@ class VoiceTurnController {
 
                 withContext(Dispatchers.Main) { onAmplitude(0f) }
 
+                if (readErrorCode != null && !stopRequested) {
+                    withContext(Dispatchers.Main) {
+                        onError("دسترسی میکروفون قطع شد (کد $readErrorCode)")
+                    }
+                    return@launch
+                }
+
                 val rawPcm = pcmOut.toByteArray()
                 if (captureTriggered && rawPcm.size > sampleRate) { // > 0.5 sec audio
                     val wavBytes = wrapPcmAsWav(rawPcm, sampleRate, 1, 16)
@@ -205,6 +218,8 @@ class VoiceTurnController {
                         onTooShort()
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     onError(e.localizedMessage ?: "خطا در ضبط صدا")

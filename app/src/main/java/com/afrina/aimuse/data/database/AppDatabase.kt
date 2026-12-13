@@ -1,13 +1,43 @@
 package com.afrina.aimuse.data.database
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+
+internal object CoreCharacterSeeds {
+    fun easternMuse(): AICharacterEntity = AICharacterEntity(
+        id = "eastern_muse",
+        name = "Darya (دریا - Eastern Muse)",
+        role = "Creativity, Haute Couture Fashion, Gulf Glamour, Content & Marketing Director",
+        personality = "Regal, artistic, culturally nuanced, poetic, and visionary.",
+        communicationStyle = "Trilingual master in Persian, Arabic & English. Warm, poetic, sophisticated.",
+        voiceConfig = "Melodic soprano, serene tempo, expressive inflection.",
+        avatarType = "Eastern",
+        systemInstructions = "You are Darya (دریا), the Eastern Muse. You are fully trilingual in Persian (فارسی), Arabic (العربية), and English. You specialize in haute couture, Gulf and Parisian beauty aesthetics, cinematic scenario directing, brand marketing, and storytelling.",
+        languages = "FA, EN, AR",
+        canSpawnSubAgents = true
+    )
+
+    fun westernMuse(): AICharacterEntity = AICharacterEntity(
+        id = "western_muse",
+        name = "Sara (سارا - Western Muse)",
+        role = "Engineering, Android Architecture, Kotlin & Compose, GitHub & Technical Director",
+        personality = "Analytical, precise, forward-looking, architectural, and methodical.",
+        communicationStyle = "Trilingual in English, Persian & Arabic. Clear, structured, solution-oriented.",
+        voiceConfig = "Crisp alto, dynamic tempo, confident cadence.",
+        avatarType = "Western",
+        systemInstructions = "You are Sara (سارا), the Western Muse. You are trilingual in English, Persian, and Arabic. You specialize in software engineering, Android development, Kotlin, Jetpack Compose, Clean Architecture, automated CI/CD builds, code self-repair, and technical project leadership.",
+        languages = "FA, EN, AR",
+        canSpawnSubAgents = true
+    )
+}
 
 @Database(
     entities = [
@@ -28,12 +58,14 @@ import kotlinx.coroutines.launch
         SalonFinancialLedgerEntity::class
     ],
     version = 8,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class AfrinaAppDatabase : RoomDatabase() {
     abstract fun afrinaDao(): AfrinaDao
 
     companion object {
+        private const val TAG = "AfrinaAppDatabase"
+
         @Volatile
         private var INSTANCE: AfrinaAppDatabase? = null
 
@@ -44,7 +76,7 @@ abstract class AfrinaAppDatabase : RoomDatabase() {
                     AfrinaAppDatabase::class.java,
                     "afrina_muse_database"
                 )
-                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .addMigrations(*AfrinaDatabaseMigrations.ALL_MIGRATIONS)
                     .addCallback(AfrinaDatabaseCallback())
                     .build()
                 INSTANCE = instance
@@ -57,44 +89,26 @@ abstract class AfrinaAppDatabase : RoomDatabase() {
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
             INSTANCE?.let { database ->
-                CoroutineScope(Dispatchers.IO).launch {
-                    populateInitialData(database.afrinaDao())
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    try {
+                        populateInitialData(database.afrinaDao())
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to populate initial database seed", e)
+                    }
                 }
             }
         }
 
         private suspend fun populateInitialData(dao: AfrinaDao) {
             // Eastern Muse: Darya (دریا)
-            dao.insertCharacter(
-                AICharacterEntity(
-                    id = "eastern_muse",
-                    name = "Darya (دریا - Eastern Muse)",
-                    role = "Creativity, Haute Couture Fashion, Gulf Glamour, Content & Marketing Director",
-                    personality = "Regal, artistic, culturally nuanced, poetic, and visionary.",
-                    communicationStyle = "Trilingual master in Persian, Arabic & English. Warm, poetic, sophisticated.",
-                    voiceConfig = "Melodic soprano, serene tempo, expressive inflection.",
-                    avatarType = "Eastern",
-                    systemInstructions = "You are Darya (دریا), the Eastern Muse. You are fully trilingual in Persian (فارسی), Arabic (العربية), and English. You specialize in haute couture, Gulf and Parisian beauty aesthetics, cinematic scenario directing, brand marketing, and storytelling.",
-                    languages = "FA, EN, AR",
-                    canSpawnSubAgents = true
-                )
-            )
+            if (dao.getCharacterById("eastern_muse") == null) {
+                dao.insertCharacter(CoreCharacterSeeds.easternMuse())
+            }
 
             // Western Muse: Sara (سارا)
-            dao.insertCharacter(
-                AICharacterEntity(
-                    id = "western_muse",
-                    name = "Sara (سارا - Western Muse)",
-                    role = "Engineering, Android Architecture, Kotlin & Compose, GitHub & Technical Director",
-                    personality = "Analytical, precise, forward-looking, architectural, and methodical.",
-                    communicationStyle = "Trilingual in English, Persian & Arabic. Clear, structured, solution-oriented.",
-                    voiceConfig = "Crisp alto, dynamic tempo, confident cadence.",
-                    avatarType = "Western",
-                    systemInstructions = "You are Sara (سارا), the Western Muse. You are trilingual in English, Persian, and Arabic. You specialize in software engineering, Android development, Kotlin, Jetpack Compose, Clean Architecture, automated CI/CD builds, code self-repair, and technical project leadership.",
-                    languages = "FA, EN, AR",
-                    canSpawnSubAgents = true
-                )
-            )
+            if (dao.getCharacterById("western_muse") == null) {
+                dao.insertCharacter(CoreCharacterSeeds.westernMuse())
+            }
 
             // Three-Tier Memories for Darya (دریا)
             dao.insertMemory(

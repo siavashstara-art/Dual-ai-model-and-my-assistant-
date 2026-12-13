@@ -1,9 +1,7 @@
 package com.afrina.aimuse.ui.screens
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -11,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,20 +16,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.afrina.aimuse.model.AppEditionConfig
 import com.afrina.aimuse.model.AppEditionMode
 import com.afrina.aimuse.navigation.Screen
 import com.afrina.aimuse.network.ConnectorCredentials
-import com.afrina.aimuse.network.GitHubRepoSummary
 import com.afrina.aimuse.ui.components.ClientEditionBuilderCard
+import com.afrina.aimuse.ui.components.IntegrationsGitHubTabContent
+import com.afrina.aimuse.ui.components.IntegrationsNeuralLabCard
+import com.afrina.aimuse.ui.components.IntegrationsSocialTabContent
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
 import kotlinx.coroutines.launch
@@ -45,7 +41,6 @@ fun IntegrationsScreen(
     onOpenVisitorDirectory: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
-    val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
 
@@ -56,6 +51,8 @@ fun IntegrationsScreen(
     val activeChar = characters.find { it.id == selectedCharId }
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Self-Upgrade, 1 = Code & GitHub, 2 = Social, 3 = Client Customizer
+    var pendingNeuralCodeForGitHub by remember { mutableStateOf("") }
+    var pendingNeuralPathForGitHub by remember { mutableStateOf("") }
 
     // Self-Upgrade State
     var upgradeRuleInput by remember { mutableStateOf("") }
@@ -77,32 +74,6 @@ fun IntegrationsScreen(
     var spawnAvatarBusy by remember { mutableStateOf(false) }
     var spawnedAvatarCode by remember { mutableStateOf("") }
     var spawnStatus by remember { mutableStateOf("") }
-
-    // GitHub & Code Doctor State
-    var githubToken by remember(savedCreds.githubToken) { mutableStateOf(savedCreds.githubToken) }
-    var showToken by remember { mutableStateOf(false) }
-    var repos by remember { mutableStateOf<List<GitHubRepoSummary>>(emptyList()) }
-    var selectedRepoFullName by remember { mutableStateOf("") }
-    var selectedBranch by remember { mutableStateOf("main") }
-    var repoFilePath by remember { mutableStateOf("app/src/main/java/com/afrina/aimuse/MainActivity.kt") }
-    var loadedFileSha by remember { mutableStateOf<String?>(null) }
-    var codeOrLogInput by remember { mutableStateOf("") }
-    var codeTaskPrompt by remember { mutableStateOf("باگ‌ها رو پیدا کن، کد رو بهینه کن و نسخه‌ اصلاح‌شده بده.") }
-    var saraOutput by remember { mutableStateOf("") }
-    var commitMessage by remember { mutableStateOf("AI Self-Upgrade & Fix via Sara (AFRINA AI MUSE)") }
-    var githubBusy by remember { mutableStateOf(false) }
-    var githubStatus by remember { mutableStateOf("") }
-
-    // Social Media State
-    var tgBotToken by remember(savedCreds.telegramBotToken) { mutableStateOf(savedCreds.telegramBotToken) }
-    var tgChatId by remember(savedCreds.telegramChatId) { mutableStateOf(savedCreds.telegramChatId) }
-    var igUserId by remember(savedCreds.instagramUserId) { mutableStateOf(savedCreds.instagramUserId) }
-    var igToken by remember(savedCreds.instagramAccessToken) { mutableStateOf(savedCreds.instagramAccessToken) }
-    var igImageUrl by remember { mutableStateOf("") }
-    var postTopic by remember { mutableStateOf("معرفی کالکشن طلایی و استایل لب استخر با دریا") }
-    var postDraft by remember { mutableStateOf("") }
-    var socialBusy by remember { mutableStateOf(false) }
-    var socialStatus by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -537,487 +508,46 @@ fun IntegrationsScreen(
                         }
                     }
                 }
+                item {
+                    IntegrationsNeuralLabCard(
+                        viewModel = viewModel,
+                        editionConfig = editionConfig,
+                        onCopyCode = { clipboard.setText(AnnotatedString(it)) },
+                        onSendCodeToGitHubTab = { code, suggestedPath ->
+                            pendingNeuralCodeForGitHub = code
+                            pendingNeuralPathForGitHub = suggestedPath
+                            selectedTab = 1
+                        }
+                    )
+                }
             }
 
             // TAB 1: REAL GITHUB REST API + EXTERNAL CLIENT CODING ENVIRONMENT
             if (selectedTab == 1) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                        border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.4f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("برنامه‌نویسی در پروژه‌های خارجی و محیط‌های دیگر (GitHub / AI Studio)", color = ChampagneGold, fontWeight = FontWeight.Bold)
-                            Text(
-                                text = if (editionConfig.editionMode == AppEditionMode.CLIENT_CUSTOM) {
-                                    "شما در نسخه سفارشی هستید: تغییر خود برنامه آفرینا قفل است، اما سارا می‌تواند آزادانه برای شما در پروژه‌ها و مخازن گیت‌هاب و محیط‌های برنامه‌نویسی دیگر کدنویسی و رفع باگ کند."
-                                } else {
-                                    "هر پروژه نیمه‌تمامت را از AI Studio روی GitHub خروجی بگیر؛ سارا کدهایش را اینجا می‌خواند، باگ‌ها را رفع می‌کند و مستقیم کامیت جدید می‌زند."
-                                },
-                                color = WarmIvoryMuted,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                    IntegrationsGitHubTabContent(
+                        viewModel = viewModel,
+                        savedCreds = savedCreds,
+                        editionConfig = editionConfig,
+                        onReadClipboard = { clipboard.getText()?.text.orEmpty() },
+                        onCopyText = { clipboard.setText(AnnotatedString(it)) },
+                        incomingCode = pendingNeuralCodeForGitHub,
+                        incomingFilePath = pendingNeuralPathForGitHub,
+                        onConsumedIncomingCode = {
+                            pendingNeuralCodeForGitHub = ""
+                            pendingNeuralPathForGitHub = ""
                         }
-                    }
-                }
-
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CardDark),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("۱. اتصال واقعی به گیت‌هاب (GitHub API v3)", color = ChampagneGold, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                OutlinedButton(
-                                    onClick = {
-                                        val pasted = clipboard.getText()?.text.orEmpty().trim()
-                                        if (pasted.isNotEmpty()) {
-                                            githubToken = pasted
-                                            viewModel.saveConnectorCredentials(savedCreds.copy(githubToken = pasted))
-                                            githubStatus = "توکن از حافظه گوشی چسبانده و ذخیره شد."
-                                        } else {
-                                            githubStatus = "کلیپ‌بورد خالی است."
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("چسباندن توکن (Paste)", color = ChampagneGold, style = MaterialTheme.typography.labelSmall)
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        val uri = Uri.parse("https://github.com/settings/tokens/new?scopes=repo&description=AfrinaAiMuse")
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("ساخت خودکار در گیت‌هاب", color = WarmIvory, style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
-                            OutlinedTextField(
-                                value = githubToken,
-                                onValueChange = { githubToken = it },
-                                label = { Text("GitHub Personal Access Token (repo scope)") },
-                                visualTransformation = if (showToken) VisualTransformation.None else PasswordVisualTransformation(),
-                                trailingIcon = {
-                                    IconButton(onClick = { showToken = !showToken }) {
-                                        Icon(
-                                            imageVector = if (showToken) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                            contentDescription = "نمایش توکن",
-                                            tint = ChampagneGold
-                                        )
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = ChampagneGold,
-                                    unfocusedBorderColor = WarmIvoryMuted,
-                                    focusedTextColor = WarmIvory,
-                                    unfocusedTextColor = WarmIvory
-                                )
-                            )
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                OutlinedButton(
-                                    onClick = {
-                                        viewModel.saveConnectorCredentials(savedCreds.copy(githubToken = githubToken))
-                                        githubStatus = "توکن امن در گوشی ذخیره شد."
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("ذخیره توکن", color = ChampagneGold)
-                                }
-                                Button(
-                                    onClick = {
-                                        githubBusy = true
-                                        githubStatus = "در حال دریافت مخازن واقعی از GitHub..."
-                                        scope.launch {
-                                            viewModel.saveConnectorCredentials(savedCreds.copy(githubToken = githubToken))
-                                            val result = viewModel.fetchGitHubRepos(githubToken)
-                                            githubBusy = false
-                                            result.onSuccess { list ->
-                                                repos = list
-                                                if (list.isNotEmpty() && selectedRepoFullName.isBlank()) {
-                                                    selectedRepoFullName = list.first().fullName
-                                                    selectedBranch = list.first().defaultBranch
-                                                }
-                                                githubStatus = "${list.size} مخزن واقعی از گیت‌هاب دریافت شد."
-                                            }.onFailure { err ->
-                                                githubStatus = err.message ?: "خطا در اتصال به گیت‌هاب"
-                                            }
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
-                                    modifier = Modifier.weight(1f).testTag("fetch_github_repos_button")
-                                ) {
-                                    Text("دریافت مخازن من", color = DeepBlack, fontWeight = FontWeight.Bold)
-                                }
-                            }
-
-                            if (repos.isNotEmpty()) {
-                                Text("مخازن شما (برای انتخاب لمس کن):", color = ChampagneGoldLight, style = MaterialTheme.typography.bodySmall)
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(repos) { repo ->
-                                        val isSelected = selectedRepoFullName == repo.fullName
-                                        FilterChip(
-                                            selected = isSelected,
-                                            onClick = {
-                                                selectedRepoFullName = repo.fullName
-                                                selectedBranch = repo.defaultBranch
-                                            },
-                                            label = { Text(repo.fullName, color = if (isSelected) DeepBlack else WarmIvory, style = MaterialTheme.typography.bodySmall) },
-                                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ChampagneGold)
-                                        )
-                                    }
-                                }
-                            }
-
-                            OutlinedTextField(
-                                value = selectedRepoFullName,
-                                onValueChange = { selectedRepoFullName = it },
-                                label = { Text("نام مخزن (مثلاً username/repo)") },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-
-                            OutlinedTextField(
-                                value = repoFilePath,
-                                onValueChange = { repoFilePath = it },
-                                label = { Text("مسیر فایل داخل مخزن") },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-
-                            Button(
-                                onClick = {
-                                    githubBusy = true
-                                    githubStatus = "در حال خواندن کد فایل از گیت‌هاب..."
-                                    scope.launch {
-                                        val res = viewModel.fetchGitHubFile(githubToken, selectedRepoFullName, repoFilePath)
-                                        githubBusy = false
-                                        res.onSuccess { file ->
-                                            codeOrLogInput = file.decodedText
-                                            loadedFileSha = file.sha
-                                            githubStatus = "فایل «${file.path}» با موفقیت خوانده شد (${file.decodedText.length} کاراکتر)."
-                                        }.onFailure { err ->
-                                            githubStatus = err.message ?: "خطا در خواندن فایل"
-                                        }
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark),
-                                border = BorderStroke(1.dp, ChampagneGold),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Download, contentDescription = null, tint = ChampagneGold)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("خواندن کد فایل از گیت‌هاب", color = ChampagneGold)
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CardDark),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("۲. تحلیل، رفع باگ و ارتقای کد توسط سارا (Gemini)", color = ChampagneGold, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = codeTaskPrompt,
-                                onValueChange = { codeTaskPrompt = it },
-                                label = { Text("دستور مهندسی (رفع ارور / ارتقای قابلیت)") },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-                            OutlinedTextField(
-                                value = codeOrLogInput,
-                                onValueChange = { codeOrLogInput = it },
-                                label = { Text("کد پروژه یا متن خطا/باگ را اینجا بگذارید یا از گیت‌هاب بخوانید") },
-                                minLines = 5,
-                                maxLines = 10,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-
-                            Button(
-                                onClick = {
-                                    if (codeOrLogInput.isBlank()) {
-                                        githubStatus = "ابتدا کد یا متن ارور را وارد کن یا از گیت‌هاب بخوان."
-                                        return@Button
-                                    }
-                                    githubBusy = true
-                                    githubStatus = "سارا در حال بررسی و نوشتن کد اصلاح‌شده است..."
-                                    scope.launch {
-                                        val (reply, _) = viewModel.analyzeCodeWithSara(codeTaskPrompt, codeOrLogInput)
-                                        githubBusy = false
-                                        saraOutput = reply
-                                        githubStatus = "تحلیل و کد پیشنهادی سارا آماده شد."
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
-                                modifier = Modifier.fillMaxWidth().testTag("sara_analyze_code_button")
-                            ) {
-                                Icon(Icons.Default.AutoFixHigh, contentDescription = null, tint = DeepBlack)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("رفع باگ و تولید کد با سارا (Gemini)", color = DeepBlack, fontWeight = FontWeight.Bold)
-                            }
-
-                            if (githubBusy) {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ChampagneGold)
-                            }
-                            if (githubStatus.isNotEmpty()) {
-                                Text(githubStatus, color = ChampagneGoldLight, style = MaterialTheme.typography.bodySmall)
-                            }
-
-                            if (saraOutput.isNotEmpty()) {
-                                Surface(
-                                    color = SurfaceDark,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text("نتیجه سارا:", color = ChampagneGold, fontWeight = FontWeight.Bold)
-                                            TextButton(onClick = {
-                                                clipboard.setText(AnnotatedString(saraOutput))
-                                                githubStatus = "کپی شد!"
-                                            }) {
-                                                Icon(Icons.Default.ContentCopy, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("کپی", color = ChampagneGold)
-                                            }
-                                        }
-                                        Text(saraOutput, color = WarmIvory, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-
-                                OutlinedTextField(
-                                    value = commitMessage,
-                                    onValueChange = { commitMessage = it },
-                                    label = { Text("پیام کامیت گیت‌هاب") },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                                )
-
-                                Button(
-                                    onClick = {
-                                        githubBusy = true
-                                        githubStatus = "در حال ثبت کامیت در GitHub..."
-                                        scope.launch {
-                                            val contentToCommit = codeOrLogInput
-                                            val res = viewModel.commitGitHubPatch(
-                                                token = githubToken,
-                                                repoFullName = selectedRepoFullName,
-                                                filePath = repoFilePath,
-                                                newContent = contentToCommit,
-                                                sha = loadedFileSha,
-                                                commitMessage = commitMessage,
-                                                branch = selectedBranch
-                                            )
-                                            githubBusy = false
-                                            githubStatus = res.getOrElse { it.message ?: "خطای کامیت" }
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Icon(Icons.Default.CloudUpload, contentDescription = null, tint = Color.White)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("ثبت و Push فایل اصلاح‌شده روی گیت‌هاب", color = Color.White, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
+                    )
                 }
             }
 
             // TAB 2: REAL TELEGRAM BOT API + INSTAGRAM GRAPH API + DIRECT SHARE SHEET
             if (selectedTab == 2) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CardDark),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("تولید و انتشار واقعی پست در تلگرام و اینستاگرام", color = ChampagneGold, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = postTopic,
-                                onValueChange = { postTopic = it },
-                                label = { Text("موضوع پست (برای تولید متن با دریا/سارا)") },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-
-                            Button(
-                                onClick = {
-                                    socialBusy = true
-                                    socialStatus = "در حال نوشتن کپشن توسط هوش مصنوعی..."
-                                    scope.launch {
-                                        val (caption, _) = viewModel.generateSocialPost("Instagram و Telegram", postTopic)
-                                        socialBusy = false
-                                        postDraft = caption
-                                        socialStatus = "متن آماده شد! می‌تونی مستقیم به تلگرام، اینستاگرام یا هر اپی بفرستی."
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
-                                modifier = Modifier.fillMaxWidth().testTag("generate_social_post_button")
-                            ) {
-                                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = DeepBlack)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("نوشتن پست هوشمند با دریا / سارا", color = DeepBlack, fontWeight = FontWeight.Bold)
-                            }
-
-                            OutlinedTextField(
-                                value = postDraft,
-                                onValueChange = { postDraft = it },
-                                label = { Text("متن نهایی پست (قابل ویرایش)") },
-                                minLines = 3,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-
-                            // Zero-token Share Directly to Apps Installed on Phone
-                            OutlinedButton(
-                                onClick = {
-                                    val shareText = postDraft.ifBlank { postTopic }
-                                    val intent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, shareText)
-                                    }
-                                    context.startActivity(Intent.createChooser(intent, "ارسال به تلگرام، اینستاگرام و..."))
-                                },
-                                modifier = Modifier.fillMaxWidth().testTag("direct_share_social_button")
-                            ) {
-                                Icon(Icons.Default.Share, contentDescription = null, tint = ChampagneGold)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("اشتراک‌گذاری فوری در اپ‌های گوشی (بدون نیاز به توکن)", color = ChampagneGold)
-                            }
-                        }
-                    }
-                }
-
-                // Real Telegram Bot API Publishing
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CardDark),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("ارسال خودکار با ربات تلگرام (Telegram Bot API)", color = ChampagneGold, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = tgBotToken,
-                                onValueChange = { tgBotToken = it },
-                                label = { Text("Telegram Bot Token") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-                            OutlinedTextField(
-                                value = tgChatId,
-                                onValueChange = { tgChatId = it },
-                                label = { Text("Chat ID یا @ChannelUsername") },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-
-                            Button(
-                                onClick = {
-                                    val msg = postDraft.ifBlank { postTopic }
-                                    socialBusy = true
-                                    socialStatus = "در حال ارسال واقعی به تلگرام..."
-                                    scope.launch {
-                                        viewModel.saveConnectorCredentials(
-                                            savedCreds.copy(
-                                                telegramBotToken = tgBotToken,
-                                                telegramChatId = tgChatId
-                                            )
-                                        )
-                                        val res = viewModel.sendTelegramPost(tgBotToken, tgChatId, msg)
-                                        socialBusy = false
-                                        socialStatus = res.getOrElse { it.message ?: "خطای تلگرام" }
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
-                                modifier = Modifier.fillMaxWidth().testTag("send_telegram_bot_button")
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color.White)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("ارسال مستقیم به کانال / چت تلگرام", color = Color.White, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-
-                // Real Instagram Graph API Publishing
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CardDark),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("انتشار با Instagram Graph API رسمی", color = ChampagneGold, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = igUserId,
-                                onValueChange = { igUserId = it },
-                                label = { Text("Instagram Business Account ID") },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-                            OutlinedTextField(
-                                value = igToken,
-                                onValueChange = { igToken = it },
-                                label = { Text("Graph API Access Token") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-                            OutlinedTextField(
-                                value = igImageUrl,
-                                onValueChange = { igImageUrl = it },
-                                label = { Text("لینک HTTPS عمومی تصویر برای پست") },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ChampagneGold, unfocusedBorderColor = WarmIvoryMuted, focusedTextColor = WarmIvory, unfocusedTextColor = WarmIvory)
-                            )
-
-                            Button(
-                                onClick = {
-                                    val msg = postDraft.ifBlank { postTopic }
-                                    socialBusy = true
-                                    socialStatus = "در حال انتشار در اینستاگرام..."
-                                    scope.launch {
-                                        viewModel.saveConnectorCredentials(
-                                            savedCreds.copy(
-                                                instagramUserId = igUserId,
-                                                instagramAccessToken = igToken
-                                            )
-                                        )
-                                        val res = viewModel.publishInstagramPost(igUserId, igToken, igImageUrl, msg)
-                                        socialBusy = false
-                                        socialStatus = res.getOrElse { it.message ?: "خطای اینستاگرام" }
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC13584)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Campaign, contentDescription = null, tint = Color.White)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("انتشار پست در اینستاگرام", color = Color.White, fontWeight = FontWeight.Bold)
-                            }
-
-                            if (socialBusy) {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ChampagneGold)
-                            }
-                            if (socialStatus.isNotEmpty()) {
-                                Text(socialStatus, color = ChampagneGoldLight, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
+                    IntegrationsSocialTabContent(
+                        viewModel = viewModel,
+                        savedCreds = savedCreds
+                    )
                 }
             }
 

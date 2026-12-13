@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -266,13 +267,15 @@ fun BeautyStudioScreen(
                             }
                         }
 
-                        if (clientSelfieBitmap != null) {
+                        val selfieBmp = clientSelfieBitmap
+                        val previewBmp = virtualPreviewBitmap
+                        if (selfieBmp != null) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("قبل (عکس مشتری)", color = WarmIvoryMuted, style = MaterialTheme.typography.labelSmall)
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Image(
-                                        bitmap = clientSelfieBitmap!!.asImageBitmap(),
+                                        bitmap = selfieBmp.asImageBitmap(),
                                         contentDescription = "عکس اصلی مشتری",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxWidth().height(175.dp).clip(RoundedCornerShape(10.dp))
@@ -292,8 +295,8 @@ fun BeautyStudioScreen(
                                     ) {
                                         when {
                                             isApplyingVto -> CircularProgressIndicator(color = ChampagneGold)
-                                            virtualPreviewBitmap != null -> Image(
-                                                bitmap = virtualPreviewBitmap!!.asImageBitmap(),
+                                            previewBmp != null -> Image(
+                                                bitmap = previewBmp.asImageBitmap(),
                                                 contentDescription = "پیش‌نمایش تست مجازی",
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier.fillMaxSize()
@@ -806,13 +809,13 @@ fun BeautyStudioScreen(
                                     OutlinedButton(
                                         onClick = {
                                             if (ttsReady) {
-                                                tts.setLanguage(Locale("fa", "IR"))
+                                                tts.setLanguage(Locale.forLanguageTag("fa-IR"))
                                                 tts.speak(beautyLessonOutput, TextToSpeech.QUEUE_FLUSH, null, "beauty_tts")
                                             }
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = ChampagneGold)
+                                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChampagneGold)
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text("خواندن آموزش با صدای مدل", color = ChampagneGold)
                                     }

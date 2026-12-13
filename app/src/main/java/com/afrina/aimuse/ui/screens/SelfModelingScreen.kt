@@ -267,9 +267,10 @@ fun SelfModelingScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             // Base Image with Reshaping GraphicsLayer
-                            if (creatorBitmap != null) {
+                            val capturedBitmap = creatorBitmap
+                            if (capturedBitmap != null) {
                                 Image(
-                                    bitmap = creatorBitmap!!.asImageBitmap(),
+                                    bitmap = capturedBitmap.asImageBitmap(),
                                     contentDescription = "عکس مدلینگ",
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier

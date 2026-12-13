@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -208,13 +209,13 @@ fun ExecutiveSecretaryScreen(
                                             OutlinedButton(
                                                 onClick = {
                                                     if (ttsReady) {
-                                                        tts.setLanguage(Locale("fa", "IR"))
+                                                        tts.setLanguage(Locale.forLanguageTag("fa-IR"))
                                                         tts.speak(callScriptOutput, TextToSpeech.QUEUE_FLUSH, null, "sec_tts")
                                                     }
                                                 },
                                                 modifier = Modifier.weight(1f)
                                             ) {
-                                                Icon(Icons.Default.VolumeUp, contentDescription = null, tint = ChampagneGold)
+                                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChampagneGold)
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text("پخش صدای منشی", color = ChampagneGold, style = MaterialTheme.typography.labelSmall)
                                             }

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation.compose.rememberNavController
+import com.afrina.aimuse.ai.RuntimeErrorMonitor
 import com.afrina.aimuse.ai.configureAppCheck
 import com.afrina.aimuse.navigation.AfrinaNavGraph
 import com.afrina.aimuse.ui.theme.AfrinaAimuseTheme
@@ -25,6 +26,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Install lightweight local crash/error capture for AI self-diagnosis
+        RuntimeErrorMonitor.install(this)
         // Configure Firebase App Check before UI or Firebase operations
         configureAppCheck(this, intent)
 

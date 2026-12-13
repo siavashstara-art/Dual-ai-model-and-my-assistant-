@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,6 +46,7 @@ import com.afrina.aimuse.R
 import com.afrina.aimuse.model.AppEditionConfig
 import com.afrina.aimuse.network.ConnectorCredentials
 import com.afrina.aimuse.ui.components.STUDIO_ENVIRONMENTS
+import com.afrina.aimuse.ui.components.StoryDirectorCard
 import com.afrina.aimuse.ui.components.drawEnvironmentBackdrop
 import com.afrina.aimuse.ui.theme.*
 import com.afrina.aimuse.ui.viewmodel.AfrinaViewModel
@@ -225,6 +227,25 @@ fun ContentCreationScreen(
                         )
                     }
                 }
+            }
+
+            // Story, Screenplay & Cinema Directing Studio Card
+            item {
+                StoryDirectorCard(
+                    viewModel = viewModel,
+                    selectedLanguageCode = selectedLanguage,
+                    onSpeakScript = { scriptText ->
+                        if (ttsReady) {
+                            val locale = when (selectedLanguage) {
+                                "EN" -> Locale.US
+                                "AR" -> Locale.forLanguageTag("ar-SA")
+                                else -> Locale.forLanguageTag("fa-IR")
+                            }
+                            tts.setLanguage(locale)
+                            tts.speak(scriptText.take(3500), TextToSpeech.QUEUE_FLUSH, null, "director_tts")
+                        }
+                    }
+                )
             }
 
             // Live Ad Poster Preview Canvas
@@ -573,13 +594,13 @@ fun ContentCreationScreen(
                                         OutlinedButton(
                                             onClick = {
                                                 if (ttsReady) {
-                                                    tts.setLanguage(Locale("fa", "IR"))
+                                                    tts.setLanguage(Locale.forLanguageTag("fa-IR"))
                                                     tts.speak(aiGeneratedStoryOrAd, TextToSpeech.QUEUE_FLUSH, null, "story_tts")
                                                 }
                                             },
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = ChampagneGold)
+                                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChampagneGold)
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text("روایت صوتی", color = ChampagneGold, style = MaterialTheme.typography.bodySmall)
                                         }
@@ -807,9 +828,10 @@ fun ContentCreationScreen(
                             }
                         }
 
-                        if (userOutfitBitmap != null) {
+                        val outfitPreviewBitmap = userOutfitBitmap
+                        if (outfitPreviewBitmap != null) {
                             Image(
-                                bitmap = userOutfitBitmap!!.asImageBitmap(),
+                                bitmap = outfitPreviewBitmap.asImageBitmap(),
                                 contentDescription = "عکس لباس پیشنهادی کاربر",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier

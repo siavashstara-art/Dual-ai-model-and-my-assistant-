@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -108,7 +109,7 @@ fun SalonLedgerScreen(
                             Text("ماشین‌حساب سودآوری و توجیه اقتصادی سالن 📈", color = ChampagneGold, fontWeight = FontWeight.Bold)
                             Text("محاسبه دقیق سود ماهانه مشتری‌برگردان، تخفیف ۲۱٪ افتتاحیه و جبران کل هزینه در کمتر از ۲۱ روز", color = WarmIvoryMuted, style = MaterialTheme.typography.bodySmall)
                         }
-                        Icon(Icons.Default.ArrowForward, contentDescription = null, tint = ChampagneGold)
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = ChampagneGold)
                     }
                 }
             }
@@ -199,7 +200,7 @@ fun SalonLedgerScreen(
                             }
                         }
 
-                        Divider(color = SurfaceDark)
+                        HorizontalDivider(color = SurfaceDark)
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("درآمد کل: ${entry.totalRevenueToman} تومان", color = WarmIvory, style = MaterialTheme.typography.bodySmall)

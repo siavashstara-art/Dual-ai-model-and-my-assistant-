@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -76,7 +77,7 @@ fun SalonRoiCalculatorScreen(
     DisposableEffect(context) {
         val tts = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                ttsEngine?.setLanguage(Locale("fa", "IR"))
+                ttsEngine?.setLanguage(Locale.forLanguageTag("fa-IR"))
             }
         }
         ttsEngine = tts
@@ -137,7 +138,7 @@ fun SalonRoiCalculatorScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold),
                             modifier = Modifier.fillMaxWidth().testTag("play_roi_pitch_button")
                         ) {
-                            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = DeepBlack)
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = DeepBlack)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("پخش پرزنتیشن صوتی زنده دریا برای سالندار", color = DeepBlack, fontWeight = FontWeight.Bold)
                         }
